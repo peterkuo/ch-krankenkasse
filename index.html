@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH KVG Franchise Optimizer — calculate the break-even medical spend across Switzerland's statutory KVG deductibles (CHF 300–2,500) and 10% Selbstbehalt (CHF 700 cap).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH KVG Franchise Optimizer">
+  <meta property="og:description" content="Find your optimal Swiss KVG health insurance deductible (CHF 300/500/1000/1500/2000/2500) offline.">
+  <title>CH KVG Franchise Optimizer</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./calc.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH KVG Franchise Optimizer</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Optimal Franchise at your spend</span>
+        <span id="statusPill" class="status-pill" data-status="opt2500">CHF 2,500 wins</span>
+      </div>
+      <div class="hero-metric">
+        <output id="optimalFranchise" dir="ltr">CHF 2,500</output>
+        <span id="heroSub" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="breakEvenLabel">Break-even spend (300 vs 2,500)</span>
+        <strong id="breakEvenValue" class="num" dir="ltr">CHF 1,900 / yr</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="spend" class="label" data-text="spendLabel">Expected annual medical spend (CHF)</label>
+        <div class="stepper">
+          <button id="spendDown" type="button" aria-label="-200">−200</button>
+          <input id="spend" type="number" inputmode="numeric" min="0" max="50000" step="100" value="1500">
+          <button id="spendUp" type="button" aria-label="+200">+200</button>
+        </div>
+        <input id="spendRange" type="range" min="0" max="10000" step="100" value="1500" aria-label="Expected annual medical spend slider">
+        <div class="preset-row" role="group" aria-label="Spend presets">
+          <button type="button" class="pill-sm" data-spend="400" data-text="presetHealthy">Healthy (400)</button>
+          <button type="button" class="pill-sm" data-spend="1500" data-text="presetCheckup">Checkups (1,500)</button>
+          <button type="button" class="pill-sm" data-spend="3500" data-text="presetRegular">Regular (3,500)</button>
+          <button type="button" class="pill-sm" data-spend="8000" data-text="presetHigh">High (8,000)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="p300" class="label" data-text="p300Label">CHF 300 monthly premium (CHF)</label>
+          <div class="stepper">
+            <button id="p300Down" type="button" aria-label="-10">−10</button>
+            <input id="p300" type="number" inputmode="numeric" min="100" max="1500" step="5" value="460">
+            <button id="p300Up" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="p2500" class="label" data-text="p2500Label">CHF 2,500 monthly premium (CHF)</label>
+          <div class="stepper">
+            <button id="p2500Down" type="button" aria-label="-10">−10</button>
+            <input id="p2500" type="number" inputmode="numeric" min="50" max="1500" step="5" value="340">
+            <button id="p2500Up" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="capWarning" class="warn-note" hidden></p>
+
+      <div class="mid-quotes-wrap">
+        <button id="toggleAllQuotes" type="button" class="btn-inline" aria-expanded="false" data-text="toggleAllOpen">Edit CHF 500–2,000 quotes</button>
+        <p id="autoHint" class="muted hint-text" data-text="autoInterpolatedHint"></p>
+        <div id="midQuotesPanel" class="mid-grid" hidden>
+          <div class="field">
+            <label for="p500" class="label">CHF 500 / mo</label>
+            <input id="p500" type="number" inputmode="decimal" min="50" max="1500" step="1" value="449">
+          </div>
+          <div class="field">
+            <label for="p1000" class="label">CHF 1,000 / mo</label>
+            <input id="p1000" type="number" inputmode="decimal" min="50" max="1500" step="1" value="422">
+          </div>
+          <div class="field">
+            <label for="p1500" class="label">CHF 1,500 / mo</label>
+            <input id="p1500" type="number" inputmode="decimal" min="50" max="1500" step="1" value="395">
+          </div>
+          <div class="field">
+            <label for="p2000" class="label">CHF 2,000 / mo</label>
+            <input id="p2000" type="number" inputmode="decimal" min="50" max="1500" step="1" value="367">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Total Annual Cost Curve (CHF 0–10,000 spend)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-300"></i><span data-text="legend300">CHF 300</span></span>
+          <span class="leg-item"><i class="swatch swatch-2500"></i><span data-text="legend2500">CHF 2,500</span></span>
+          <span class="leg-item"><i class="swatch swatch-be"></i><span data-text="legendBreakeven">Break-even</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="kvgSvg" viewBox="0 0 640 246" role="img" aria-label="Total annual healthcare cost curve"></svg>
+      </div>
+
+      <h3 class="sub-heading" data-text="tableTitle">All 6 Statutory Franchises (tap row to inspect)</h3>
+      <div id="franchiseList" class="franchise-list" role="listbox" aria-label="Statutory Franchises"></div>
+
+      <div class="breakdown-box">
+        <span id="inspectHeading" class="label">Breakdown for CHF 2,500 Franchise</span>
+        <div class="breakdown-grid">
+          <div class="bd-cell">
+            <span data-text="bdPremium">12 × Monthly premium</span>
+            <strong id="bdPremium" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdDeductible">Franchise paid</span>
+            <strong id="bdDeductible" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdSelbstbehalt">10% Selbstbehalt (max 700)</span>
+            <strong id="bdSelbstbehalt" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdTotal">Total annual cost</span>
+            <strong id="bdTotal" class="num accent-text" dir="ltr">CHF 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="shareResult" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span data-text="shareResult">Share result</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; KVG Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="kvgRulesHeading">Swiss KVG 2025–2026 Formula &amp; Sources</h3>
+      <p data-text="kvgRulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="ch-krankenkasse.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-krankenkasse&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+</body>
+</html>
