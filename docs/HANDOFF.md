@@ -45,3 +45,11 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs ch-krankenkasse
 - 不含補充保險（VVG）、各州保費補助（Prämienverbilligung）及有學名藥可用時原廠藥 40% 自負額（Art. 38a KLV）。
 - 由「GH 發布員」接續單線建倉、推送、啟用 Pages 與投遞 `directory-queue`（`data-region="CH"`、`Beta` 標籤）。
 - 日後轉正（移除 `Beta`）前可補齊完整 18 語系（或補充 `fr`/`it`）與 5 角色黑盒假人驗貨（Persona QA）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T21:50:17.802Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/ch-krankenkasse（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/ch-krankenkasse/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs ch-krankenkasse --sync --queue` 投遞至 `webApps` 待合批收錄。
