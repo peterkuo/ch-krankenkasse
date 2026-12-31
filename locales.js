@@ -83,7 +83,8 @@ const messages = {
     "updated": "Update saved. It will apply next time you open the app.",
     "updateFailed": "Update failed. Try again when online.",
     "summaryTitle": "CH KVG Franchise Optimizer",
-    "summaryTemplate": "CH KVG Franchise Optimizer\nExpected medical spend: CHF {spend}/yr\nQuotes: CHF 300 = CHF {p300}/mo · CHF 2,500 = CHF {p2500}/mo\nOptimal choice: CHF {opt} (Total CHF {total}/yr, saves CHF {save}/yr vs CHF {alt})\nBreak-even (300 vs 2,500): {be}"
+    "summaryTemplate": "CH KVG Franchise Optimizer\nExpected medical spend: CHF {spend}/yr\nQuotes: CHF 300 = CHF {p300}/mo · CHF 2,500 = CHF {p2500}/mo\nOptimal choice: CHF {opt} (Total CHF {total}/yr, saves CHF {save}/yr vs CHF {alt})\nBreak-even (300 vs 2,500): {be}",
+    "shareApp": "Share this app"
   },
   "de": {
     "name": "Deutsch",
@@ -165,7 +166,8 @@ const messages = {
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
     "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
     "summaryTitle": "CH KVG-Franchise-Rechner",
-    "summaryTemplate": "CH KVG-Franchise-Rechner\nErwartete Arztkosten: CHF {spend}/Jahr\nPrämien: CHF 300 = CHF {p300}/Mt. · CHF 2'500 = CHF {p2500}/Mt.\nOptimale Wahl: CHF {opt} (Total CHF {total}/Jahr, spart CHF {save}/Jahr vs. CHF {alt})\nBreak-even (300 vs. 2'500): {be}"
+    "summaryTemplate": "CH KVG-Franchise-Rechner\nErwartete Arztkosten: CHF {spend}/Jahr\nPrämien: CHF 300 = CHF {p300}/Mt. · CHF 2'500 = CHF {p2500}/Mt.\nOptimale Wahl: CHF {opt} (Total CHF {total}/Jahr, spart CHF {save}/Jahr vs. CHF {alt})\nBreak-even (300 vs. 2'500): {be}",
+    "shareApp": "Diese App teilen"
   }
 };
 
