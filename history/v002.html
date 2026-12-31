@@ -1,0 +1,1748 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="CH KVG Franchise Optimizer — calculate the break-even medical spend across Switzerland's statutory KVG deductibles (CHF 300–2,500) and 10% Selbstbehalt (CHF 700 cap).">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CH KVG Franchise Optimizer">
+  <meta property="og:description" content="Find your optimal Swiss KVG health insurance deductible (CHF 300/500/1000/1500/2000/2500) offline.">
+  <title>CH KVG Franchise Optimizer</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --slate: #4f6478;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+[hidden] { display: none !important; }
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="opt300"] { background: #e8eef4; color: var(--slate) }
+.status-pill[data-status="breakeven"],
+.status-pill[data-status="optMid"] { background: var(--warn-soft); color: var(--warn) }
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#optimalFranchise {
+  font-size: clamp(2rem, 6.5vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.94rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+  flex-wrap: wrap;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.84rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 52px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"],
+.mid-grid input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  line-height: 1.2;
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.warn-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.warn-note[hidden] { display: none }
+
+.mid-quotes-wrap {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.btn-inline {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.hint-text {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.mid-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.mid-grid[hidden] { display: none }
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.swatch-300 { background: var(--slate) }
+.swatch-2500 { background: var(--accent) }
+.swatch-be { border-top: 2px dashed var(--warn); height: 0 }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#kvgSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.sub-heading {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.franchise-list {
+  display: grid;
+  gap: 6px;
+}
+
+.fr-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(5.2rem, auto) repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  text-align: start;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fr-row[aria-selected="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.fr-row.is-best {
+  background: var(--accent-soft);
+}
+
+.fr-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.best-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+
+.fr-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+}
+
+.fr-col small {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.fr-col strong {
+  font-size: 0.88rem;
+}
+
+.breakdown-box {
+  display: grid;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .preset-row { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .num-grid { grid-template-columns: 1fr }
+  .mid-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .fr-row { grid-template-columns: 1fr auto auto; gap: 6px; padding: 8px 10px }
+  .fr-row .fr-col-prem { display: none }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:not(:popover-open):not(.show) { display: none; }
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">CH KVG Franchise Optimizer</strong>
+          <span class="region-badge" data-text="regionBadge">CH Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Optimal Franchise at your spend</span>
+        <span id="statusPill" class="status-pill" data-status="opt2500">CHF 2,500 wins</span>
+      </div>
+      <div class="hero-metric">
+        <output id="optimalFranchise" dir="ltr">CHF 2,500</output>
+        <span id="heroSub" class="sub-metric"></span>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="breakEvenLabel">Break-even spend (300 vs 2,500)</span>
+        <strong id="breakEvenValue" class="num" dir="ltr">CHF 1,900 / yr</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="field">
+        <label for="spend" class="label" data-text="spendLabel">Expected annual medical spend (CHF)</label>
+        <div class="stepper">
+          <button id="spendDown" type="button" aria-label="-200">−200</button>
+          <input id="spend" type="number" inputmode="numeric" min="0" max="50000" step="100" value="1500">
+          <button id="spendUp" type="button" aria-label="+200">+200</button>
+        </div>
+        <input id="spendRange" type="range" min="0" max="10000" step="100" value="1500" aria-label="Expected annual medical spend slider">
+        <div class="preset-row" role="group" aria-label="Spend presets">
+          <button type="button" class="pill-sm" data-spend="400" data-text="presetHealthy">Healthy (400)</button>
+          <button type="button" class="pill-sm" data-spend="1500" data-text="presetCheckup">Checkups (1,500)</button>
+          <button type="button" class="pill-sm" data-spend="3500" data-text="presetRegular">Regular (3,500)</button>
+          <button type="button" class="pill-sm" data-spend="8000" data-text="presetHigh">High (8,000)</button>
+        </div>
+      </div>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="p300" class="label" data-text="p300Label">CHF 300 monthly premium (CHF)</label>
+          <div class="stepper">
+            <button id="p300Down" type="button" aria-label="-10">−10</button>
+            <input id="p300" type="number" inputmode="numeric" min="100" max="1500" step="5" value="460">
+            <button id="p300Up" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="p2500" class="label" data-text="p2500Label">CHF 2,500 monthly premium (CHF)</label>
+          <div class="stepper">
+            <button id="p2500Down" type="button" aria-label="-10">−10</button>
+            <input id="p2500" type="number" inputmode="numeric" min="50" max="1500" step="5" value="340">
+            <button id="p2500Up" type="button" aria-label="+10">+10</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="capWarning" class="warn-note" hidden></p>
+
+      <div class="mid-quotes-wrap">
+        <button id="toggleAllQuotes" type="button" class="btn-inline" aria-expanded="false" data-text="toggleAllOpen">Edit CHF 500–2,000 quotes</button>
+        <p id="autoHint" class="muted hint-text" data-text="autoInterpolatedHint"></p>
+        <div id="midQuotesPanel" class="mid-grid" hidden>
+          <div class="field">
+            <label for="p500" class="label">CHF 500 / mo</label>
+            <input id="p500" type="number" inputmode="decimal" min="50" max="1500" step="1" value="449">
+          </div>
+          <div class="field">
+            <label for="p1000" class="label">CHF 1,000 / mo</label>
+            <input id="p1000" type="number" inputmode="decimal" min="50" max="1500" step="1" value="422">
+          </div>
+          <div class="field">
+            <label for="p1500" class="label">CHF 1,500 / mo</label>
+            <input id="p1500" type="number" inputmode="decimal" min="50" max="1500" step="1" value="395">
+          </div>
+          <div class="field">
+            <label for="p2000" class="label">CHF 2,000 / mo</label>
+            <input id="p2000" type="number" inputmode="decimal" min="50" max="1500" step="1" value="367">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Total Annual Cost Curve (CHF 0–10,000 spend)</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-300"></i><span data-text="legend300">CHF 300</span></span>
+          <span class="leg-item"><i class="swatch swatch-2500"></i><span data-text="legend2500">CHF 2,500</span></span>
+          <span class="leg-item"><i class="swatch swatch-be"></i><span data-text="legendBreakeven">Break-even</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="kvgSvg" viewBox="0 0 640 246" role="img" aria-label="Total annual healthcare cost curve"></svg>
+      </div>
+
+      <h3 class="sub-heading" data-text="tableTitle">All 6 Statutory Franchises (tap row to inspect)</h3>
+      <div id="franchiseList" class="franchise-list" role="listbox" aria-label="Statutory Franchises"></div>
+
+      <div class="breakdown-box">
+        <span id="inspectHeading" class="label">Breakdown for CHF 2,500 Franchise</span>
+        <div class="breakdown-grid">
+          <div class="bd-cell">
+            <span data-text="bdPremium">12 × Monthly premium</span>
+            <strong id="bdPremium" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdDeductible">Franchise paid</span>
+            <strong id="bdDeductible" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdSelbstbehalt">10% Selbstbehalt (max 700)</span>
+            <strong id="bdSelbstbehalt" class="num" dir="ltr">CHF 0</strong>
+          </div>
+          <div class="bd-cell">
+            <span data-text="bdTotal">Total annual cost</span>
+            <strong id="bdTotal" class="num accent-text" dir="ltr">CHF 0</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="shareResult" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span data-text="shareResult">Share result</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; KVG Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <section class="help-section">
+      <h3 data-text="kvgRulesHeading">Swiss KVG 2025–2026 Formula &amp; Sources</h3>
+      <p data-text="kvgRulesBody"></p>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=ch-krankenkasse&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v002';
+</script>
+<script>
+'use strict';
+
+// (A)-class Switzerland-specific app: UI supports German (de) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "CH KVG Franchise Optimizer",
+    "regionBadge": "CH Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & KVG Rules",
+    "close": "Close",
+    "heroLabel": "Optimal Franchise at your spend",
+    "statusOpt2500": "CHF 2,500 wins",
+    "statusOpt300": "CHF 300 wins",
+    "statusOptMid": "Intermediate wins",
+    "statusBreakeven": "Near break-even",
+    "heroSub": "Total {total}/yr · saves {save}/yr vs CHF {alt}",
+    "breakEvenLabel": "Break-even spend (300 vs 2,500)",
+    "breakEvenAlways300": "Always CHF 300 (no premium saving)",
+    "breakEvenAlways2500": "Always CHF 2,500 (huge premium gap)",
+    "spendLabel": "Expected annual medical spend (CHF)",
+    "presetHealthy": "Healthy (400)",
+    "presetCheckup": "Checkups (1,500)",
+    "presetRegular": "Regular (3,500)",
+    "presetHigh": "High (8,000)",
+    "p300Label": "CHF 300 monthly premium (CHF)",
+    "p2500Label": "CHF 2,500 monthly premium (CHF)",
+    "capWarning": "Note: CHF {diff}/yr gap exceeds the statutory 70% KVV Art. 95 cap (CHF 1,540/yr).",
+    "toggleAllOpen": "Edit CHF 500–2,000 quotes",
+    "toggleAllClose": "Hide CHF 500–2,000 quotes",
+    "autoInterpolatedHint": "CHF 500–2,000 premiums auto-estimated via KVV Art. 95 discount curve. Expand to enter exact insurer quotes.",
+    "chartTitle": "Total Annual Cost Curve (CHF 0–10,000 spend)",
+    "legend300": "CHF 300",
+    "legend2500": "CHF 2,500",
+    "legendBreakeven": "Break-even",
+    "tableTitle": "All 6 Statutory Franchises (tap row to inspect)",
+    "colFranchise": "Franchise",
+    "colPremium": "Premium/yr",
+    "colOop": "Out-of-pocket",
+    "colTotal": "Total/yr",
+    "bestBadge": "Best",
+    "inspectHeading": "Breakdown for CHF {f} Franchise",
+    "bdPremium": "12 × Monthly premium",
+    "bdDeductible": "Franchise paid",
+    "bdSelbstbehalt": "10% Selbstbehalt (max 700)",
+    "bdTotal": "Total annual cost",
+    "shareResult": "Share result",
+    "shareCopied": "Result summary copied.",
+    "shareFailed": "Could not share or copy. Please select from screen.",
+    "reset": "Reset",
+    "resetDone": "Inputs reset.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (Switzerland KVG 2025–2026: 10% Selbstbehalt capped at CHF 700). Not official insurance, tax, or legal advice.",
+    "kvgRulesHeading": "Swiss KVG 2025–2026 Formula & Sources",
+    "kvgRulesBody": "Adult mandatory basic health insurance (KVG / LAMal) offers 6 statutory Franchises: CHF 300, 500, 1,000, 1,500, 2,000, and 2,500 (Art. 93 KVV). After your Franchise, you pay 10% coinsurance (Selbstbehalt) capped at CHF 700/year (Art. 64 KVG, Art. 103 KVV). Under Art. 95 KVV, insurers may discount at most 70% of the extra deductible (max CHF 1,540/yr), which is why CHF 300 or CHF 2,500 almost always beats intermediate tiers. Sources: BAG / OFSP & Priminfo (2025–2026).",
+    "regionHeading": "Applicable Region & Disclaimer",
+    "regionNotice": "Designed strictly for Swiss mandatory adult basic health insurance (KVG / LAMal, CH). Does not include supplementary insurance (VVG), cantonal premium subsidies (Prämienverbilligung), or 40% original-drug coinsurance (Art. 38a KLV). For personal estimation only — verify tariffs on Priminfo.admin.ch.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTitle": "CH KVG Franchise Optimizer",
+    "summaryTemplate": "CH KVG Franchise Optimizer\nExpected medical spend: CHF {spend}/yr\nQuotes: CHF 300 = CHF {p300}/mo · CHF 2,500 = CHF {p2500}/mo\nOptimal choice: CHF {opt} (Total CHF {total}/yr, saves CHF {save}/yr vs CHF {alt})\nBreak-even (300 vs 2,500): {be}"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "CH KVG-Franchise-Rechner",
+    "regionBadge": "Nur CH",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe & KVG-Regeln",
+    "close": "Schließen",
+    "heroLabel": "Optimale Franchise bei Ihren Kosten",
+    "statusOpt2500": "CHF 2'500 gewinnt",
+    "statusOpt300": "CHF 300 gewinnt",
+    "statusOptMid": "Zwischenstufe gewinnt",
+    "statusBreakeven": "Nahe Break-even",
+    "heroSub": "Total {total}/Jahr · spart {save}/Jahr vs. CHF {alt}",
+    "breakEvenLabel": "Break-even-Kosten (300 vs. 2'500)",
+    "breakEvenAlways300": "Immer CHF 300 (kein Prämienrabatt)",
+    "breakEvenAlways2500": "Immer CHF 2'500 (sehr grosser Rabatt)",
+    "spendLabel": "Erwartete jährliche Arztkosten (CHF)",
+    "presetHealthy": "Gesund (400)",
+    "presetCheckup": "Kontrolle (1'500)",
+    "presetRegular": "Regelmässig (3'500)",
+    "presetHigh": "Hoch (8'000)",
+    "p300Label": "Monatsprämie CHF 300 (CHF)",
+    "p2500Label": "Monatsprämie CHF 2'500 (CHF)",
+    "capWarning": "Hinweis: CHF {diff}/Jahr Differenz übersteigt das KVV-Art.-95-Maximum von 70 % (CHF 1'540/Jahr).",
+    "toggleAllOpen": "Prämien CHF 500–2'000 anpassen",
+    "toggleAllClose": "Prämien CHF 500–2'000 ausblenden",
+    "autoInterpolatedHint": "Prämien für CHF 500–2'000 gemäss KVV Art. 95 geschätzt. Für exakte Offerten aufklappen.",
+    "chartTitle": "Gesamtkosten-Kurve (CHF 0–10'000 Arztkosten)",
+    "legend300": "CHF 300",
+    "legend2500": "CHF 2'500",
+    "legendBreakeven": "Break-even",
+    "tableTitle": "Alle 6 gesetzlichen Franchisen (Antippen für Details)",
+    "colFranchise": "Franchise",
+    "colPremium": "Prämie/Jahr",
+    "colOop": "Selbstzahlung",
+    "colTotal": "Total/Jahr",
+    "bestBadge": "Best",
+    "inspectHeading": "Aufschlüsselung für Franchise CHF {f}",
+    "bdPremium": "12 × Monatsprämie",
+    "bdDeductible": "Bezahlte Franchise",
+    "bdSelbstbehalt": "10 % Selbstbehalt (max. 700)",
+    "bdTotal": "Gesamtkosten pro Jahr",
+    "shareResult": "Ergebnis teilen",
+    "shareCopied": "Ergebnis in die Zwischenablage kopiert.",
+    "shareFailed": "Teilen oder Kopieren fehlgeschlagen. Bitte manuell markieren.",
+    "reset": "Zurücksetzen",
+    "resetDone": "Eingaben zurückgesetzt.",
+    "undo": "Rückgängig",
+    "disclaimerShort": "Nur lokale Modellrechnung (Schweiz KVG 2025–2026: 10 % Selbstbehalt bis max. CHF 700). Keine offizielle Versicherungs-, Finanz- oder Rechtsberatung.",
+    "kvgRulesHeading": "Schweizer KVG-Formel & Quellen (2025–2026)",
+    "kvgRulesBody": "Die obligatorische Krankenpflegeversicherung (KVG) für Erwachsene kennt 6 wählbare Franchisen: CHF 300, 500, 1'000, 1'500, 2'000 und 2'500 (Art. 93 KVV). Darüber gilt 10 % Selbstbehalt bis maximal CHF 700 pro Jahr (Art. 64 KVG, Art. 103 KVV). Gemäss Art. 95 KVV beträgt der maximale Prämienrabatt 70 % der zusätzlichen Franchise (max. CHF 1'540/Jahr) — daher sind CHF 300 oder CHF 2'500 rechnerisch fast immer optimal. Quellen: BAG & Priminfo (2025–2026).",
+    "regionHeading": "Geltungsbereich & Haftungsausschluss",
+    "regionNotice": "Ausschliesslich für die Schweizer Grundversicherung (KVG, Erwachsene, CH) konzipiert. Zusatzversicherungen (VVG), kantonale Prämienverbilligung sowie 40 % Selbstbehalt auf Originalpräparate (Art. 38a KLV) sind nicht enthalten. Nur zur lokalen Orientierung — verbindliche Tarife unter Priminfo.admin.ch prüfen.",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "moreAppsAria": "Weitere Apps von TaiOne (öffnet in einem neuen Tab)",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "summaryTitle": "CH KVG-Franchise-Rechner",
+    "summaryTemplate": "CH KVG-Franchise-Rechner\nErwartete Arztkosten: CHF {spend}/Jahr\nPrämien: CHF 300 = CHF {p300}/Mt. · CHF 2'500 = CHF {p2500}/Mt.\nOptimale Wahl: CHF {opt} (Total CHF {total}/Jahr, spart CHF {save}/Jahr vs. CHF {alt})\nBreak-even (300 vs. 2'500): {be}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Swiss mandatory KVG (Grundversicherung) adult constants (Art. 64 KVG, Art. 93/95/103 KVV).
+const FRANCHISES = Object.freeze([300, 500, 1000, 1500, 2000, 2500]);
+const SELBSTBEHALT_RATE = 0.10;
+const SELBSTBEHALT_CAP = 700;
+const MAX_DISCOUNT_RATIO = 0.70;
+const CHART_MAX_SPEND = 10000;
+
+function clampNumber(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function interpolateMonthlyPremium(franchise, p300, p2500) {
+  if (franchise === 300) return p300;
+  if (franchise === 2500) return p2500;
+  const annualSpread = Math.max(0, 12 * (p300 - p2500));
+  const ratio = (franchise - 300) / (2500 - 300);
+  const annualDisc = Math.min(MAX_DISCOUNT_RATIO * (franchise - 300), ratio * annualSpread);
+  return Math.round((p300 - annualDisc / 12) * 100) / 100;
+}
+
+function normalizeConfig(raw = {}) {
+  const input = raw && typeof raw === 'object' ? raw : {};
+  const expectedSpend = Math.round(clampNumber(input.expectedSpend, 0, 50000, 1500));
+  const p300 = Math.round(clampNumber(input.p300 ?? input.quotes?.[300], 100, 1500, 460));
+  const p2500 = Math.round(clampNumber(input.p2500 ?? input.quotes?.[2500], 50, p300, Math.min(340, p300)));
+  const customAll = Boolean(input.customAll);
+  const quotes = {};
+  for (const f of FRANCHISES) {
+    if (f === 300) quotes[300] = p300;
+    else if (f === 2500) quotes[2500] = p2500;
+    else if (customAll && input.quotes && Number.isFinite(Number(input.quotes[f]))) {
+      quotes[f] = Math.round(clampNumber(input.quotes[f], 50, 1500, interpolateMonthlyPremium(f, p300, p2500)) * 10) / 10;
+    } else {
+      quotes[f] = interpolateMonthlyPremium(f, p300, p2500);
+    }
+  }
+  const insp = Number(input.inspectFranchise);
+  const inspectFranchise = FRANCHISES.includes(insp) ? insp : 2500;
+  return {
+    schemaVersion: 1,
+    expectedSpend,
+    p300,
+    p2500,
+    customAll,
+    quotes,
+    inspectFranchise
+  };
+}
+
+function evaluateFranchise(spend, franchise, monthlyPremium) {
+  const m = Math.max(0, Number(spend) || 0);
+  const f = Number(franchise);
+  const p = Math.max(0, Number(monthlyPremium) || 0);
+  const deductiblePaid = Math.min(m, f);
+  const excess = Math.max(0, m - f);
+  const selbstbehalt = Math.min(SELBSTBEHALT_CAP, excess * SELBSTBEHALT_RATE);
+  const outOfPocket = deductiblePaid + selbstbehalt;
+  const annualPremium = p * 12;
+  const totalCost = annualPremium + outOfPocket;
+  return {
+    franchise: f,
+    monthlyPremium: p,
+    annualPremium,
+    deductiblePaid,
+    selbstbehalt,
+    outOfPocket,
+    totalCost
+  };
+}
+
+function computeBreakEven300vs2500(p300, p2500) {
+  const annualSaving = 12 * (p300 - p2500);
+  if (annualSaving <= 0) return { spend: 0, regime: 'always300', annualSaving };
+  if (annualSaving < 1980) {
+    return { spend: (annualSaving + 270) / 0.9, regime: 'standard', annualSaving };
+  }
+  if (Math.abs(annualSaving - 1980) < 1e-6) {
+    return { spend: 2500, regime: 'plateau', annualSaving };
+  }
+  if (annualSaving < 2200) {
+    return { spend: (annualSaving - 1250) / 0.1, regime: 'upper', annualSaving };
+  }
+  return { spend: Infinity, regime: 'always2500', annualSaving };
+}
+
+function buildCurve(config) {
+  const knots = new Set([0, 300, 500, 1000, 1500, 2000, 2500, 7300, 9500, CHART_MAX_SPEND]);
+  for (let s = 0; s <= CHART_MAX_SPEND; s += 500) knots.add(s);
+  const be = computeBreakEven300vs2500(config.p300, config.p2500);
+  if (Number.isFinite(be.spend) && be.spend > 0 && be.spend < CHART_MAX_SPEND) {
+    knots.add(Math.round(be.spend));
+  }
+  const spends = [...knots].sort((a, b) => a - b);
+  const series = {};
+  let minCost = Infinity;
+  let maxCost = -Infinity;
+  for (const f of FRANCHISES) {
+    series[f] = spends.map(spend => {
+      const ev = evaluateFranchise(spend, f, config.quotes[f]);
+      if (f === 300 || f === 2500) {
+        if (ev.totalCost < minCost) minCost = ev.totalCost;
+        if (ev.totalCost > maxCost) maxCost = ev.totalCost;
+      }
+      return { spend, totalCost: ev.totalCost };
+    });
+  }
+  return { spends, series, minCost, maxCost, breakEven: be };
+}
+
+function analyzeKvg(rawConfig) {
+  const config = normalizeConfig(rawConfig);
+  const rows = FRANCHISES.map(f => evaluateFranchise(config.expectedSpend, f, config.quotes[f]));
+  const sorted = [...rows].sort((a, b) => (a.totalCost - b.totalCost) || (a.franchise - b.franchise));
+  const optimal = sorted[0];
+  const row300 = rows.find(r => r.franchise === 300);
+  const row2500 = rows.find(r => r.franchise === 2500);
+  const runnerUp = sorted[1];
+  const vsAlt = optimal.franchise === 300 ? row2500 : row300;
+  const savingsVsAlt = Math.max(0, vsAlt.totalCost - optimal.totalCost);
+  const savingsVsRunnerUp = Math.max(0, runnerUp.totalCost - optimal.totalCost);
+  const breakEven = computeBreakEven300vs2500(config.p300, config.p2500);
+  const maxLegalAnnualSaving = MAX_DISCOUNT_RATIO * (2500 - 300); // CHF 1,540
+  const exceedsStatutoryCap = 12 * (config.p300 - config.p2500) > maxLegalAnnualSaving + 0.01;
+  const inspected = rows.find(r => r.franchise === config.inspectFranchise) || optimal;
+  const curve = buildCurve(config);
+
+  let status = 'opt2500';
+  if (Math.abs(row300.totalCost - row2500.totalCost) < 15) status = 'breakeven';
+  else if (optimal.franchise === 300) status = 'opt300';
+  else if (optimal.franchise !== 2500) status = 'optMid';
+
+  return {
+    config,
+    rows,
+    optimal,
+    runnerUp,
+    vsAlt,
+    savingsVsAlt,
+    savingsVsRunnerUp,
+    breakEven,
+    exceedsStatutoryCap,
+    inspected,
+    curve,
+    status
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    FRANCHISES,
+    SELBSTBEHALT_RATE,
+    SELBSTBEHALT_CAP,
+    MAX_DISCOUNT_RATIO,
+    CHART_MAX_SPEND,
+    normalizeConfig,
+    evaluateFranchise,
+    computeBreakEven300vs2500,
+    analyzeKvg
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'ch-krankenkasse.language';
+const stateKey = 'ch-krankenkasse.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  expectedSpend: 1500,
+  p300: 460,
+  p2500: 340,
+  customAll: false,
+  quotes: { 300: 460, 500: 449, 1000: 422, 1500: 395, 2000: 367, 2500: 340 },
+  inspectFranchise: 2500
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:ch-krankenkasse:v002:' + stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:ch-krankenkasse:v002:' + stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:ch-krankenkasse:v002:' + storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatChf(amount, decimals = 0) {
+  const num = Number(amount) || 0;
+  const fixed = decimals > 0 ? num.toFixed(decimals) : String(Math.round(num));
+  const [intPart, decPart] = fixed.split('.');
+  const sep = currentLang() === 'de' ? "'" : ',';
+  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+  return 'CHF ' + (decPart ? grouped + '.' + decPart : grouped);
+}
+
+function formatNum(amount) {
+  const sep = currentLang() === 'de' ? "'" : ',';
+  return String(Math.round(Number(amount) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  const moreApps = el('moreApps');
+  if (moreApps && t.moreAppsAria) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'ch-krankenkasse', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:ch-krankenkasse:v002:' + storageKey, choice);
+    else localStorage.removeItem('archive:ch-krankenkasse:v002:' + storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function renderChart(analysis) {
+  const svg = el('kvgSvg');
+  if (!svg) return;
+  const W = 640;
+  const H = 246;
+  const pad = { top: 24, right: 20, bottom: 30, left: 60 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const { curve, optimal } = analysis;
+  const rawMin = Math.floor(curve.minCost / 500) * 500;
+  const rawMax = Math.ceil(curve.maxCost / 500) * 500;
+  const minY = Math.max(0, rawMin - 500);
+  const maxY = Math.max(minY + 1500, rawMax + 500);
+
+  const xOf = s => pad.left + (Math.min(CHART_MAX_SPEND, Math.max(0, s)) / CHART_MAX_SPEND) * plotW;
+  const yOf = c => pad.top + (1 - (Math.min(maxY, Math.max(minY, c)) - minY) / (maxY - minY)) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines (4 steps)
+  const yStep = Math.max(500, Math.round((maxY - minY) / 4 / 500) * 500);
+  for (let val = minY; val <= maxY; val += yStep) {
+    const y = yOf(val);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, formatNum(val)));
+  }
+
+  // X-axis grid & labels (0, 2000, 4000, 6000, 8000, 10000)
+  for (let val = 0; val <= CHART_MAX_SPEND; val += 2000) {
+    const x = xOf(val);
+    nodes.push(svgEl('text', {
+      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, val === 0 ? '0' : (val / 1000) + 'k'));
+  }
+
+  // Break-even vertical line
+  const be = curve.breakEven;
+  if (Number.isFinite(be.spend) && be.spend > 0 && be.spend < CHART_MAX_SPEND) {
+    const bx = xOf(be.spend);
+    const beEval = evaluateFranchise(be.spend, 2500, analysis.config.p2500);
+    const by = yOf(beEval.totalCost);
+    nodes.push(svgEl('line', {
+      x1: bx, y1: pad.top, x2: bx, y2: H - pad.bottom,
+      stroke: '#9a5b13', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
+    }));
+    nodes.push(svgEl('circle', {
+      cx: bx, cy: by, r: 4.5,
+      fill: '#fbf2e1', stroke: '#9a5b13', 'stroke-width': 2
+    }));
+    nodes.push(svgEl('text', {
+      x: bx, y: pad.top - 7,
+      'text-anchor': bx > W - 80 ? 'end' : bx < pad.left + 60 ? 'start' : 'middle',
+      fill: '#9a5b13', 'font-size': 11, 'font-weight': 700
+    }, formatChf(be.spend)));
+  }
+
+  // Intermediate franchise faint curve if user picked/won an intermediate one
+  if (optimal.franchise !== 300 && optimal.franchise !== 2500) {
+    const ptsMid = curve.series[optimal.franchise].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
+    nodes.push(svgEl('polyline', {
+      fill: 'none', stroke: '#9a5b13', 'stroke-width': 2, 'stroke-dasharray': '5 3',
+      points: ptsMid
+    }));
+  }
+
+  // CHF 300 curve
+  const pts300 = curve.series[300].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#4f6478', 'stroke-width': 2.5,
+    'stroke-linejoin': 'round', points: pts300
+  }));
+
+  // CHF 2,500 curve
+  const pts2500 = curve.series[2500].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.8,
+    'stroke-linejoin': 'round', points: pts2500
+  }));
+
+  // Current expected spend crosshair + optimal dot
+  const clampedSpend = Math.min(CHART_MAX_SPEND, Math.max(0, analysis.config.expectedSpend));
+  const sx = xOf(clampedSpend);
+  nodes.push(svgEl('line', {
+    x1: sx, y1: pad.top, x2: sx, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1.2, 'stroke-opacity': 0.4
+  }));
+  const optAtSpend = evaluateFranchise(clampedSpend, optimal.franchise, analysis.config.quotes[optimal.franchise]);
+  nodes.push(svgEl('circle', {
+    cx: sx, cy: yOf(optAtSpend.totalCost), r: 6,
+    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function renderFranchiseRows(analysis, t) {
+  const container = el('franchiseList');
+  if (!container) return;
+  const rows = analysis.rows;
+  const optF = analysis.optimal.franchise;
+  const inspF = analysis.inspected.franchise;
+
+  const nodes = rows.map(row => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fr-row' + (row.franchise === optF ? ' is-best' : '');
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', String(row.franchise === inspF));
+
+    const head = document.createElement('div');
+    head.className = 'fr-head';
+    const title = document.createElement('span');
+    title.dir = 'ltr';
+    title.textContent = formatChf(row.franchise);
+    head.append(title);
+    if (row.franchise === optF) {
+      const badge = document.createElement('span');
+      badge.className = 'best-tag';
+      badge.textContent = t.bestBadge;
+      head.append(badge);
+    }
+
+    const colPrem = document.createElement('div');
+    colPrem.className = 'fr-col fr-col-prem';
+    const colPremLbl = document.createElement('small');
+    colPremLbl.textContent = t.colPremium;
+    const colPremVal = document.createElement('strong');
+    colPremVal.dir = 'ltr';
+    colPremVal.textContent = formatNum(row.annualPremium);
+    colPrem.append(colPremLbl, colPremVal);
+
+    const colOop = document.createElement('div');
+    colOop.className = 'fr-col';
+    const colOopLbl = document.createElement('small');
+    colOopLbl.textContent = t.colOop;
+    const colOopVal = document.createElement('strong');
+    colOopVal.dir = 'ltr';
+    colOopVal.textContent = formatNum(row.outOfPocket);
+    colOop.append(colOopLbl, colOopVal);
+
+    const colTotal = document.createElement('div');
+    colTotal.className = 'fr-col';
+    const colTotalLbl = document.createElement('small');
+    colTotalLbl.textContent = t.colTotal;
+    const colTotalVal = document.createElement('strong');
+    colTotalVal.dir = 'ltr';
+    colTotalVal.textContent = formatChf(row.totalCost);
+    colTotal.append(colTotalLbl, colTotalVal);
+
+    btn.append(head, colPrem, colOop, colTotal);
+    btn.onclick = () => {
+      state = normalizeConfig({ ...state, inspectFranchise: row.franchise });
+      saveState();
+      render();
+    };
+    return btn;
+  });
+
+  container.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const analysis = analyzeKvg(state);
+  state = analysis.config;
+
+  // Hero card
+  const pill = el('statusPill');
+  const statusMap = {
+    opt2500: t.statusOpt2500,
+    opt300: t.statusOpt300,
+    optMid: t.statusOptMid,
+    breakeven: t.statusBreakeven
+  };
+  pill.dataset.status = analysis.status;
+  pill.textContent = statusMap[analysis.status];
+
+  el('optimalFranchise').textContent = formatChf(analysis.optimal.franchise);
+  el('heroSub').textContent = t.heroSub
+    .replace('{total}', formatChf(analysis.optimal.totalCost))
+    .replace('{save}', formatChf(analysis.savingsVsAlt))
+    .replace('{alt}', formatNum(analysis.vsAlt.franchise));
+
+  const be = analysis.breakEven;
+  let beText;
+  if (be.regime === 'always300') beText = t.breakEvenAlways300;
+  else if (be.regime === 'always2500') beText = t.breakEvenAlways2500;
+  else beText = formatChf(be.spend) + ' / yr';
+  el('breakEvenValue').textContent = beText;
+
+  // Sync inputs without clobbering active typing
+  const spendInput = el('spend');
+  if (document.activeElement !== spendInput) spendInput.value = String(state.expectedSpend);
+  el('spendRange').value = String(Math.min(10000, state.expectedSpend));
+
+  for (const btn of document.querySelectorAll('[data-spend]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.spend) === state.expectedSpend));
+  }
+
+  const p300Input = el('p300');
+  if (document.activeElement !== p300Input) p300Input.value = String(state.p300);
+  const p2500Input = el('p2500');
+  if (document.activeElement !== p2500Input) p2500Input.value = String(state.p2500);
+
+const midInputIds = Object.freeze({ 500: 'p500', 1000: 'p1000', 1500: 'p1500', 2000: 'p2000' });
+
+  for (const [f, id] of Object.entries(midInputIds)) {
+    const inp = el(id);
+    if (inp && document.activeElement !== inp) inp.value = String(Math.round(state.quotes[f]));
+  }
+
+  const capWarn = el('capWarning');
+  if (analysis.exceedsStatutoryCap) {
+    capWarn.hidden = false;
+    capWarn.textContent = t.capWarning.replace('{diff}', formatNum(12 * (state.p300 - state.p2500)));
+  } else {
+    capWarn.hidden = true;
+  }
+
+  const toggleBtn = el('toggleAllQuotes');
+  const midPanel = el('midQuotesPanel');
+  const autoHint = el('autoHint');
+  toggleBtn.setAttribute('aria-expanded', String(state.customAll));
+  toggleBtn.textContent = state.customAll ? t.toggleAllClose : t.toggleAllOpen;
+  midPanel.hidden = !state.customAll;
+  autoHint.hidden = state.customAll;
+
+  renderChart(analysis);
+  renderFranchiseRows(analysis, t);
+
+  // Breakdown
+  const insp = analysis.inspected;
+  el('inspectHeading').textContent = t.inspectHeading.replace('{f}', formatNum(insp.franchise));
+  el('bdPremium').textContent = formatChf(insp.annualPremium);
+  el('bdDeductible').textContent = formatChf(insp.deductiblePaid);
+  el('bdSelbstbehalt').textContent = formatChf(insp.selbstbehalt);
+  el('bdTotal').textContent = formatChf(insp.totalCost);
+}
+
+// Event wiring
+function updateConfig(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+el('spendDown').onclick = () => updateConfig({ expectedSpend: Math.max(0, state.expectedSpend - 200) });
+el('spendUp').onclick = () => updateConfig({ expectedSpend: Math.min(50000, state.expectedSpend + 200) });
+el('spend').oninput = () => {
+  const v = Number(el('spend').value);
+  if (Number.isFinite(v) && v >= 0) updateConfig({ expectedSpend: v });
+};
+el('spend').onblur = () => { el('spend').value = String(state.expectedSpend); };
+el('spendRange').oninput = () => updateConfig({ expectedSpend: Number(el('spendRange').value) });
+
+for (const btn of document.querySelectorAll('[data-spend]')) {
+  btn.onclick = () => updateConfig({ expectedSpend: Number(btn.dataset.spend) });
+}
+
+el('p300Down').onclick = () => updateConfig({ p300: Math.max(100, state.p300 - 10) });
+el('p300Up').onclick = () => updateConfig({ p300: Math.min(1500, state.p300 + 10) });
+el('p300').oninput = () => {
+  const v = Number(el('p300').value);
+  if (Number.isFinite(v) && v >= 100) updateConfig({ p300: v });
+};
+el('p300').onblur = () => { el('p300').value = String(state.p300); };
+
+el('p2500Down').onclick = () => updateConfig({ p2500: Math.max(50, state.p2500 - 10) });
+el('p2500Up').onclick = () => updateConfig({ p2500: Math.min(state.p300, state.p2500 + 10) });
+el('p2500').oninput = () => {
+  const v = Number(el('p2500').value);
+  if (Number.isFinite(v) && v >= 50) updateConfig({ p2500: v });
+};
+el('p2500').onblur = () => { el('p2500').value = String(state.p2500); };
+
+el('toggleAllQuotes').onclick = () => {
+  updateConfig({ customAll: !state.customAll });
+};
+
+for (const [fStr, id] of Object.entries({ 500: 'p500', 1000: 'p1000', 1500: 'p1500', 2000: 'p2000' })) {
+  const f = Number(fStr);
+  const inp = el(id);
+  if (!inp) continue;
+  inp.oninput = () => {
+    const v = Number(inp.value);
+    if (Number.isFinite(v) && v >= 50) {
+      updateConfig({ customAll: true, quotes: { ...state.quotes, [f]: v } });
+    }
+  };
+  inp.onblur = () => { inp.value = String(Math.round(state.quotes[f])); };
+}
+
+// Click/scrub directly on the SVG chart to adjust expected medical spend
+function scrubChart(clientX) {
+  const svg = el('kvgSvg');
+  if (!svg) return;
+  const rect = svg.getBoundingClientRect();
+  if (!rect.width) return;
+  const svgX = ((clientX - rect.left) / rect.width) * 640;
+  const t = Math.max(0, Math.min(1, (svgX - 60) / (640 - 60 - 20)));
+  const spend = Math.round((t * CHART_MAX_SPEND) / 100) * 100;
+  updateConfig({ expectedSpend: spend });
+}
+
+el('kvgSvg').addEventListener('pointerdown', e => {
+  scrubChart(e.clientX);
+});
+
+el('shareResult').onclick = async () => {
+  const code = currentLang();
+  const t = messages[code];
+  const analysis = analyzeKvg(state);
+  const be = analysis.breakEven;
+  const beText = be.regime === 'always300' ? t.breakEvenAlways300
+    : be.regime === 'always2500' ? t.breakEvenAlways2500
+    : formatChf(be.spend) + '/yr';
+  const summary = t.summaryTemplate
+    .replace('{spend}', formatNum(state.expectedSpend))
+    .replace('{p300}', formatNum(state.p300))
+    .replace('{p2500}', formatNum(state.p2500))
+    .replace('{opt}', formatNum(analysis.optimal.franchise))
+    .replace('{total}', formatNum(analysis.optimal.totalCost))
+    .replace('{save}', formatNum(analysis.savingsVsAlt))
+    .replace('{alt}', formatNum(analysis.vsAlt.franchise))
+    .replace('{be}', beText);
+
+  if (navigator.share && typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: t.summaryTitle, text: summary });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(summary);
+      showToast(t.shareCopied);
+    } else {
+      showToast(t.shareFailed);
+    }
+  } catch {
+    showToast(t.shareFailed);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state, quotes: { ...state.quotes } };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'ch-krankenkasse-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>
