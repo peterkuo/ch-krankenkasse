@@ -1,0 +1,14 @@
+{
+  "shellVersion": "1.1.0-shell",
+  "slug": "ch-krankenkasse",
+  "defaultLang": "de",
+  "accent": "#b91c1c",
+  "accentSoft": "#fef2f2",
+  "hashes": {
+    "calc-shell.js": "b0179bcbbbf1a5904df55312889423a5b1330aedc36fe9255d317654d29b877f",
+    "sw.js": "cef5f7ceb01ff23c0b592e14d6fddcab669ff56a9a1e94af718ea6f682ab0fdf",
+    "site.js": "8acb99cf7378ca4bc56a182615c8c70b5cd93cb02c62fc51ff76591a4b3e877f",
+    "download.js": "271dbbda8fc550c0cb6c8f06f98c93a878ddbfcfb73bad078fe899ed42a96cd9",
+    "style.css": "5a6c8a1730b69ee704306ce666df4b452930e2cb09b3f3e3f8326e9b115a6dbf"
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "appId": "ch-krankenkasse",
+  "defaultEvaluationDate": "2026-06-01",
+  "defaults": {
+    "insuredType": "adult",
+    "franchiseChf": "300",
+    "annualMedicalCostsChf": "2000.00",
+    "monthlyPremiumChf": "420.00",
+    "hospitalDays": "0"
+  },
+  "r230Probes": {
+    "amount": {
+      "digits": 2,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": false,
+      "allowSpaceGrouping": false,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "grouped": [
+        "2,000.00",
+        null
+      ],
+      "min": "0",
+      "max": "50000000",
+      "extra": [
+        ["0", 0],
+        ["2000", 200000],
+        ["2000.00", 200000],
+        ["1234.55", 123455],
+        ["-1.00", null],
+        ["2000.123", null]
+      ],
+      "basis": "CH-CHF-KVG: Strict non-negative CHF amount parser (0.00..500000.00, 2 decimal places / Rappen, ungrouped, unsigned)"
+    },
+    "fields": {
+      "insuredTypeField": {
+        "field": "insuredType",
+        "outputId": "selbstbehaltCapChf",
+        "evaluationDate": "2026-06-01",
+        "valid": ["child", 35000],
+        "cases": [["", null], ["youth", null], ["senior", null]],
+        "basis": "Insured tier enum (adult >=18 / child <18)"
+      },
+      "franchiseChfField": {
+        "field": "franchiseChf",
+        "outputId": "franchisePaidChf",
+        "evaluationDate": "2026-06-01",
+        "valid": ["1000", 100000],
+        "cases": [["", null], ["0", null], ["600", null], ["750", null], ["3000", null]],
+        "basis": "Statutory KVG franchise enum with cross-tier guard (adult: 300/500/1000/1500/2000/2500; child: 0..600)"
+      },
+      "annualMedicalCostsField": {
+        "field": "annualMedicalCostsChf",
+        "outputId": "totalOutOfPocketChf",
+        "evaluationDate": "2026-06-01",
+        "valid": ["10000.00", 100000],
+        "cases": [["", null], ["-1.00", null], ["500000.01", null], ["2,000.00", null], ["2000.123", null]],
+        "basis": "Annual KVG-covered medical bills in CHF (0.00..500000.00, ungrouped, <=2dp)"
+      },
+      "monthlyPremiumField": {
+        "field": "monthlyPremiumChf",
+        "outputId": "annualPremiumChf",
+        "evaluationDate": "2026-06-01",
+        "valid": ["350.00", 420000],
+        "cases": [["", null], ["-10.00", null], ["5000.01", null], ["1,000.00", null], ["420.123", null]],
+        "basis": "Optional monthly KVG premium in CHF (0.00..5000.00, ungrouped, <=2dp)"
+      },
+      "hospitalDaysField": {
+        "field": "hospitalDays",
+        "outputId": "hospitalContributionChf",
+        "evaluationDate": "2026-06-01",
+        "valid": ["4", 6000],
+        "cases": [["", null], ["-1", null], ["366", null], ["2.5", null]],
+        "basis": "Annual inpatient hospital days (integer 0..365; CHF 15/day for adults, CHF 0 for children)"
+      }
+    },
+    "boundaries": {
+      "adultFranchiseCliff": {
+        "field": "annualMedicalCostsChf",
+        "outputId": "selbstbehaltChf",
+        "evaluationDate": "2026-06-01",
+        "before": ["299.99", 0],
+        "at": ["300.00", 0],
+        "after": ["300.10", 1],
+        "basis": "Adult CHF 300 franchise threshold: <=CHF 300.00 -> CHF 0 Selbstbehalt; CHF 300.10 -> 10% of 0.10 = CHF 0.01"
+      },
+      "adultCapCliff": {
+        "field": "annualMedicalCostsChf",
+        "outputId": "selbstbehaltChf",
+        "evaluationDate": "2026-06-01",
+        "before": ["7299.90", 69999],
+        "at": ["7300.00", 70000],
+        "after": ["7300.10", 70000],
+        "basis": "Adult CHF 300 + CHF 700 cap threshold at CHF 7,300.00: 7299.90->699.99; 7300.00->700.00; 7300.10->capped 700.00"
+      }
+    }
+  },
+  "cases": [
+    ["O01", "LAW-SPEC Case 1 (Default): Adult CHF 300 franchise, CHF 2,000 costs -> CHF 300 + CHF 170 = CHF 470.00", {}, {"franchisePaidChf": 30000, "excessOverFranchiseChf": 170000, "selbstbehaltChf": 17000, "selbstbehaltCapChf": 70000, "capReached": false, "totalOutOfPocketChf": 47000, "maxOutOfPocketChf": 100000, "insurerReimbursedChf": 153000, "capThresholdSpendChf": 730000, "annualPremiumChf": 504000, "hospitalContributionChf": 0, "totalAnnualCostChf": 551000, "effectiveCopayRateBps": 2350}, "Adult 300 + 10%*(2000-300)=170 -> OOP 470; 420*12=5040 -> total 5510"],
+    ["O02", "LAW-SPEC Case 2: Adult CHF 2,500 franchise, CHF 2,000 costs -> CHF 2,000.00 OOP, CHF 0 Selbstbehalt", {"franchiseChf": "2500", "annualMedicalCostsChf": "2000.00", "monthlyPremiumChf": "310.00"}, {"franchisePaidChf": 200000, "excessOverFranchiseChf": 0, "selbstbehaltChf": 0, "selbstbehaltCapChf": 70000, "capReached": false, "totalOutOfPocketChf": 200000, "maxOutOfPocketChf": 320000, "insurerReimbursedChf": 0, "capThresholdSpendChf": 950000, "annualPremiumChf": 372000, "totalAnnualCostChf": 572000, "effectiveCopayRateBps": 10000}, "Costs 2000 < 2500 -> full 2000 franchise paid, 0 Selbstbehalt, 0 reimbursed"],
+    ["O03", "LAW-SPEC Case 3: Adult CHF 2,500 franchise, CHF 15,000 costs -> CHF 2,500 + CHF 700 cap = CHF 3,200.00", {"franchiseChf": "2500", "annualMedicalCostsChf": "15000.00", "monthlyPremiumChf": "310.00"}, {"franchisePaidChf": 250000, "excessOverFranchiseChf": 1250000, "selbstbehaltChf": 70000, "selbstbehaltCapChf": 70000, "capReached": true, "totalOutOfPocketChf": 320000, "maxOutOfPocketChf": 320000, "insurerReimbursedChf": 1180000, "capThresholdSpendChf": 950000, "annualPremiumChf": 372000, "totalAnnualCostChf": 692000, "effectiveCopayRateBps": 2133}, "2500 + min(700, 10%*12500) = 3200; reimbursed 11800; 3200/15000=21.33%"],
+    ["O04", "LAW-SPEC Case 4: Adult CHF 300 franchise, CHF 10,000 costs -> CHF 300 + CHF 700 cap = CHF 1,000.00", {"franchiseChf": "300", "annualMedicalCostsChf": "10000.00"}, {"franchisePaidChf": 30000, "excessOverFranchiseChf": 970000, "selbstbehaltChf": 70000, "selbstbehaltCapChf": 70000, "capReached": true, "totalOutOfPocketChf": 100000, "maxOutOfPocketChf": 100000, "insurerReimbursedChf": 900000, "effectiveCopayRateBps": 1000}, "300 + min(700, 970) = 1000; reimbursed 9000; 10.00%"],
+    ["O05", "LAW-SPEC Case 5: Child CHF 0 franchise, CHF 5,000 costs -> CHF 0 + CHF 350 child cap = CHF 350.00", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "5000.00", "monthlyPremiumChf": "115.00"}, {"franchisePaidChf": 0, "excessOverFranchiseChf": 500000, "selbstbehaltChf": 35000, "selbstbehaltCapChf": 35000, "capReached": true, "totalOutOfPocketChf": 35000, "maxOutOfPocketChf": 35000, "insurerReimbursedChf": 465000, "capThresholdSpendChf": 350000, "annualPremiumChf": 138000, "hospitalContributionChf": 0, "totalAnnualCostChf": 173000, "effectiveCopayRateBps": 700}, "Child 0 + min(350, 500) = 350; reimbursed 4650; 7.00%; 115*12+350=1730"],
+    ["O06", "Adult CHF 500 franchise, CHF 2,500 costs -> CHF 500 + CHF 200 = CHF 700.00", {"franchiseChf": "500", "annualMedicalCostsChf": "2500.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 50000, "selbstbehaltChf": 20000, "capReached": false, "totalOutOfPocketChf": 70000, "maxOutOfPocketChf": 120000, "insurerReimbursedChf": 180000, "capThresholdSpendChf": 750000, "totalAnnualCostChf": 70000}, "500 + 10%*2000 = 700"],
+    ["O07", "Adult CHF 1,000 franchise, CHF 4,000 costs -> CHF 1,000 + CHF 300 = CHF 1,300.00", {"franchiseChf": "1000", "annualMedicalCostsChf": "4000.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 100000, "selbstbehaltChf": 30000, "capReached": false, "totalOutOfPocketChf": 130000, "maxOutOfPocketChf": 170000, "insurerReimbursedChf": 270000, "capThresholdSpendChf": 800000}, "1000 + 10%*3000 = 1300"],
+    ["O08", "Adult CHF 1,500 franchise, CHF 8,500 costs -> exact cap CHF 1,500 + CHF 700 = CHF 2,200.00", {"franchiseChf": "1500", "annualMedicalCostsChf": "8500.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 150000, "selbstbehaltChf": 70000, "capReached": true, "totalOutOfPocketChf": 220000, "maxOutOfPocketChf": 220000, "insurerReimbursedChf": 630000, "capThresholdSpendChf": 850000}, "1500 + 10%*7000 = 2200 exact cap"],
+    ["O09", "Adult CHF 2,000 franchise, CHF 6,000 costs -> CHF 2,000 + CHF 400 = CHF 2,400.00", {"franchiseChf": "2000", "annualMedicalCostsChf": "6000.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 200000, "selbstbehaltChf": 40000, "capReached": false, "totalOutOfPocketChf": 240000, "maxOutOfPocketChf": 270000, "insurerReimbursedChf": 360000, "capThresholdSpendChf": 900000}, "2000 + 10%*4000 = 2400"],
+    ["O10", "Child CHF 100 franchise, CHF 1,100 costs -> CHF 100 + CHF 100 = CHF 200.00", {"insuredType": "child", "franchiseChf": "100", "annualMedicalCostsChf": "1100.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 10000, "selbstbehaltChf": 10000, "selbstbehaltCapChf": 35000, "capReached": false, "totalOutOfPocketChf": 20000, "maxOutOfPocketChf": 45000, "insurerReimbursedChf": 90000, "capThresholdSpendChf": 360000}, "Child 100 + 10%*1000 = 200"],
+    ["O11", "Child CHF 200 franchise, CHF 2,200 costs -> CHF 200 + CHF 200 = CHF 400.00", {"insuredType": "child", "franchiseChf": "200", "annualMedicalCostsChf": "2200.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 20000, "selbstbehaltChf": 20000, "capReached": false, "totalOutOfPocketChf": 40000, "maxOutOfPocketChf": 55000, "insurerReimbursedChf": 180000, "capThresholdSpendChf": 370000}, "Child 200 + 10%*2000 = 400"],
+    ["O12", "Child CHF 300 franchise, CHF 3,800 costs -> exact child cap CHF 300 + CHF 350 = CHF 650.00", {"insuredType": "child", "franchiseChf": "300", "annualMedicalCostsChf": "3800.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "selbstbehaltChf": 35000, "capReached": true, "totalOutOfPocketChf": 65000, "maxOutOfPocketChf": 65000, "insurerReimbursedChf": 315000, "capThresholdSpendChf": 380000}, "Child 300 + 10%*3500 = 650 exact cap"],
+    ["O13", "Child CHF 400 franchise, CHF 250 costs (below franchise) -> CHF 250 OOP, CHF 0 Selbstbehalt", {"insuredType": "child", "franchiseChf": "400", "annualMedicalCostsChf": "250.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 25000, "excessOverFranchiseChf": 0, "selbstbehaltChf": 0, "capReached": false, "totalOutOfPocketChf": 25000, "insurerReimbursedChf": 0, "effectiveCopayRateBps": 10000}, "250 < 400 -> 250 OOP, 0 Selbstbehalt"],
+    ["O14", "Child CHF 500 franchise, CHF 2,000 costs -> CHF 500 + CHF 150 = CHF 650.00", {"insuredType": "child", "franchiseChf": "500", "annualMedicalCostsChf": "2000.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 50000, "selbstbehaltChf": 15000, "capReached": false, "totalOutOfPocketChf": 65000, "maxOutOfPocketChf": 85000, "insurerReimbursedChf": 135000, "capThresholdSpendChf": 400000}, "Child 500 + 10%*1500 = 650"],
+    ["O15", "Child CHF 600 franchise, CHF 6,000 costs -> CHF 600 + CHF 350 child cap = CHF 950.00", {"insuredType": "child", "franchiseChf": "600", "annualMedicalCostsChf": "6000.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 60000, "selbstbehaltChf": 35000, "selbstbehaltCapChf": 35000, "capReached": true, "totalOutOfPocketChf": 95000, "maxOutOfPocketChf": 95000, "insurerReimbursedChf": 505000, "capThresholdSpendChf": 410000}, "Child max franchise 600 + 350 cap = 950"],
+    ["O16", "Zero medical costs (CHF 0.00) adult -> CHF 0 OOP, 0 bps copay rate, premium only", {"annualMedicalCostsChf": "0.00", "monthlyPremiumChf": "420.00"}, {"franchisePaidChf": 0, "excessOverFranchiseChf": 0, "selbstbehaltChf": 0, "capReached": false, "totalOutOfPocketChf": 0, "insurerReimbursedChf": 0, "annualPremiumChf": 504000, "totalAnnualCostChf": 504000, "effectiveCopayRateBps": 0}, "Zero spend guard: 0 OOP, 0 bps"],
+    ["O17", "Zero medical costs (CHF 0.00) child -> CHF 0 OOP, 0 bps", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "0.00", "monthlyPremiumChf": "110.00"}, {"franchisePaidChf": 0, "selbstbehaltChf": 0, "capReached": false, "totalOutOfPocketChf": 0, "annualPremiumChf": 132000, "totalAnnualCostChf": 132000, "effectiveCopayRateBps": 0}, "Child zero spend -> 1320 premium only"],
+    ["O18", "Adult CHF 300 franchise exact threshold CHF 300.00 -> CHF 300 OOP, CHF 0 Selbstbehalt", {"franchiseChf": "300", "annualMedicalCostsChf": "300.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "excessOverFranchiseChf": 0, "selbstbehaltChf": 0, "totalOutOfPocketChf": 30000, "insurerReimbursedChf": 0, "effectiveCopayRateBps": 10000}, "Exact franchise 300 -> 0 Selbstbehalt"],
+    ["O19", "Adult CHF 300 cap cliff BEFORE: CHF 7,299.90 -> Selbstbehalt CHF 699.99, capReached=false", {"franchiseChf": "300", "annualMedicalCostsChf": "7299.90", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "selbstbehaltChf": 69999, "capReached": false, "totalOutOfPocketChf": 99999, "insurerReimbursedChf": 629991}, "10%*6999.90 = 699.99 < 700 cap"],
+    ["O20", "Adult CHF 300 cap cliff AT: CHF 7,300.00 -> Selbstbehalt CHF 700.00, capReached=true", {"franchiseChf": "300", "annualMedicalCostsChf": "7300.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "selbstbehaltChf": 70000, "capReached": true, "totalOutOfPocketChf": 100000, "insurerReimbursedChf": 630000}, "10%*7000.00 = 700.00 cap reached"],
+    ["O21", "Adult CHF 300 cap cliff AFTER: CHF 7,300.10 -> Selbstbehalt capped at CHF 700.00", {"franchiseChf": "300", "annualMedicalCostsChf": "7300.10", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "selbstbehaltChf": 70000, "capReached": true, "totalOutOfPocketChf": 100000, "insurerReimbursedChf": 630010}, "10%*7000.10=700.01 -> capped 700.00"],
+    ["O22", "Child CHF 0 cap cliff BEFORE: CHF 3,499.90 -> Selbstbehalt CHF 349.99, capReached=false", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "3499.90", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 0, "selbstbehaltChf": 34999, "capReached": false, "totalOutOfPocketChf": 34999, "insurerReimbursedChf": 314991}, "Child 10%*3499.90 = 349.99 < 350 cap"],
+    ["O23", "Child CHF 0 cap cliff AT: CHF 3,500.00 -> Selbstbehalt CHF 350.00, capReached=true", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "3500.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 0, "selbstbehaltChf": 35000, "capReached": true, "totalOutOfPocketChf": 35000, "insurerReimbursedChf": 315000}, "Child 10%*3500 = 350.00 cap reached"],
+    ["O24", "Child CHF 0 cap cliff AFTER: CHF 3,500.10 -> Selbstbehalt capped at CHF 350.00", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "3500.10", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 0, "selbstbehaltChf": 35000, "capReached": true, "totalOutOfPocketChf": 35000, "insurerReimbursedChf": 315010}, "Child 10%*3500.10=350.01 -> capped 350.00"],
+    ["O25", "HALF_UP rounding cliff: Adult CHF 300, costs CHF 300.05 -> excess 0.05 * 10% = 0.005 -> rounds HALF_UP to CHF 0.01", {"franchiseChf": "300", "annualMedicalCostsChf": "300.05", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "excessOverFranchiseChf": 5, "selbstbehaltChf": 1, "totalOutOfPocketChf": 30001, "insurerReimbursedChf": 4}, "0.5 Rp rounds HALF_UP to 1 Rp"],
+    ["O26", "HALF_UP rounding cliff: Adult CHF 300, costs CHF 300.04 -> excess 0.04 * 10% = 0.004 -> rounds down to CHF 0.00", {"franchiseChf": "300", "annualMedicalCostsChf": "300.04", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 30000, "excessOverFranchiseChf": 4, "selbstbehaltChf": 0, "totalOutOfPocketChf": 30000, "insurerReimbursedChf": 4}, "0.4 Rp rounds down to 0 Rp"],
+    ["O27", "Adult hospital contribution: 5 days -> CHF 75.00 Spitalbeitrag added to totalAnnualCostChf (not OOP)", {"franchiseChf": "2500", "annualMedicalCostsChf": "15000.00", "monthlyPremiumChf": "310.00", "hospitalDays": "5"}, {"totalOutOfPocketChf": 320000, "annualPremiumChf": 372000, "hospitalContributionChf": 7500, "totalAnnualCostChf": 699500}, "5 * 15 = 75 CHF; total = 3720 + 3200 + 75 = 6995"],
+    ["O28", "Child hospital exemption (Art. 104 KVV): 10 days -> CHF 0.00 Spitalbeitrag", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "5000.00", "monthlyPremiumChf": "115.00", "hospitalDays": "10"}, {"totalOutOfPocketChf": 35000, "annualPremiumChf": 138000, "hospitalContributionChf": 0, "totalAnnualCostChf": 173000}, "Children <18 exempt from CHF 15/day hospital fee"],
+    ["O29", "Preset adult2500High: Adult CHF 2,500, CHF 15,000 costs, CHF 310/mo, 3 hospital days", {"franchiseChf": "2500", "annualMedicalCostsChf": "15000.00", "monthlyPremiumChf": "310.00", "hospitalDays": "3"}, {"franchisePaidChf": 250000, "selbstbehaltChf": 70000, "totalOutOfPocketChf": 320000, "annualPremiumChf": 372000, "hospitalContributionChf": 4500, "totalAnnualCostChf": 696500}, "3720 + 3200 + 45 = 6965"],
+    ["O30", "Adult CHF 2,500 exact cap threshold CHF 9,500.00 -> CHF 2,500 + CHF 700 = CHF 3,200.00", {"franchiseChf": "2500", "annualMedicalCostsChf": "9500.00", "monthlyPremiumChf": "0.00"}, {"franchisePaidChf": 250000, "selbstbehaltChf": 70000, "capReached": true, "totalOutOfPocketChf": 320000, "insurerReimbursedChf": 630000, "capThresholdSpendChf": 950000}, "2500 + 10%*7000 = 3200 exact"],
+    ["O31", "MAX BOUNDARY: Adult CHF 2,500, CHF 500,000 costs, CHF 5,000/mo, 365 hospital days", {"franchiseChf": "2500", "annualMedicalCostsChf": "500000.00", "monthlyPremiumChf": "5000.00", "hospitalDays": "365"}, {"franchisePaidChf": 250000, "selbstbehaltChf": 70000, "capReached": true, "totalOutOfPocketChf": 320000, "insurerReimbursedChf": 49680000, "annualPremiumChf": 6000000, "hospitalContributionChf": 547500, "totalAnnualCostChf": 6867500, "effectiveCopayRateBps": 64}, "Max boundary: 60000 prem + 3200 OOP + 5475 hosp = 68675"],
+    ["O32", "Fractional CHF costs: Child CHF 0, CHF 1,234.55 costs -> Selbstbehalt CHF 123.46 (HALF_UP)", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "1234.55", "monthlyPremiumChf": "100.50"}, {"franchisePaidChf": 0, "selbstbehaltChf": 12346, "capReached": false, "totalOutOfPocketChf": 12346, "insurerReimbursedChf": 111109, "annualPremiumChf": 120600, "totalAnnualCostChf": 132946, "effectiveCopayRateBps": 1000}, "1234.55*0.10=123.455->123.46; 100.50*12=1206; total=1329.46"],
+    ["O33", "WINDOW START 2026-01-01: Adult CHF 300, CHF 2,000 costs", {}, {"franchisePaidChf": 30000, "selbstbehaltChf": 17000, "totalOutOfPocketChf": 47000}, "Effective start date 2026-01-01 active", "2026-01-01", "boundary"],
+    ["O34", "WINDOW END 2026-12-31: Child CHF 0, CHF 5,000 costs", {"insuredType": "child", "franchiseChf": "0", "annualMedicalCostsChf": "5000.00", "monthlyPremiumChf": "115.00"}, {"franchisePaidChf": 0, "selbstbehaltChf": 35000, "totalOutOfPocketChf": 35000}, "Effective end date 2026-12-31 active", "2026-12-31", "boundary"]
+  ]
+}

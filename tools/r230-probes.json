@@ -1,0 +1,233 @@
+{
+  "amount": {
+    "digits": 2,
+    "decimal": ".",
+    "group": ",",
+    "allowGrouping": false,
+    "allowSpaceGrouping": false,
+    "signed": false,
+    "empty": null,
+    "zero": 0,
+    "grouped": [
+      "2,000.00",
+      null
+    ],
+    "min": "0",
+    "max": "50000000",
+    "extra": [
+      [
+        "0",
+        0
+      ],
+      [
+        "2000",
+        200000
+      ],
+      [
+        "2000.00",
+        200000
+      ],
+      [
+        "1234.55",
+        123455
+      ],
+      [
+        "-1.00",
+        null
+      ],
+      [
+        "2000.123",
+        null
+      ]
+    ],
+    "basis": "CH-CHF-KVG: Strict non-negative CHF amount parser (0.00..500000.00, 2 decimal places / Rappen, ungrouped, unsigned)"
+  },
+  "fields": {
+    "insuredTypeField": {
+      "field": "insuredType",
+      "outputId": "selbstbehaltCapChf",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "child",
+        35000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "youth",
+          null
+        ],
+        [
+          "senior",
+          null
+        ]
+      ],
+      "basis": "Insured tier enum (adult >=18 / child <18)"
+    },
+    "franchiseChfField": {
+      "field": "franchiseChf",
+      "outputId": "franchisePaidChf",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "1000",
+        100000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "0",
+          null
+        ],
+        [
+          "600",
+          null
+        ],
+        [
+          "750",
+          null
+        ],
+        [
+          "3000",
+          null
+        ]
+      ],
+      "basis": "Statutory KVG franchise enum with cross-tier guard (adult: 300/500/1000/1500/2000/2500; child: 0..600)"
+    },
+    "annualMedicalCostsField": {
+      "field": "annualMedicalCostsChf",
+      "outputId": "totalOutOfPocketChf",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "10000.00",
+        100000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1.00",
+          null
+        ],
+        [
+          "500000.01",
+          null
+        ],
+        [
+          "2,000.00",
+          null
+        ],
+        [
+          "2000.123",
+          null
+        ]
+      ],
+      "basis": "Annual KVG-covered medical bills in CHF (0.00..500000.00, ungrouped, <=2dp)"
+    },
+    "monthlyPremiumField": {
+      "field": "monthlyPremiumChf",
+      "outputId": "annualPremiumChf",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "350.00",
+        420000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-10.00",
+          null
+        ],
+        [
+          "5000.01",
+          null
+        ],
+        [
+          "1,000.00",
+          null
+        ],
+        [
+          "420.123",
+          null
+        ]
+      ],
+      "basis": "Optional monthly KVG premium in CHF (0.00..5000.00, ungrouped, <=2dp)"
+    },
+    "hospitalDaysField": {
+      "field": "hospitalDays",
+      "outputId": "hospitalContributionChf",
+      "evaluationDate": "2026-06-01",
+      "valid": [
+        "4",
+        6000
+      ],
+      "cases": [
+        [
+          "",
+          null
+        ],
+        [
+          "-1",
+          null
+        ],
+        [
+          "366",
+          null
+        ],
+        [
+          "2.5",
+          null
+        ]
+      ],
+      "basis": "Annual inpatient hospital days (integer 0..365; CHF 15/day for adults, CHF 0 for children)"
+    }
+  },
+  "boundaries": {
+    "adultFranchiseCliff": {
+      "field": "annualMedicalCostsChf",
+      "outputId": "selbstbehaltChf",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "299.99",
+        0
+      ],
+      "at": [
+        "300.00",
+        0
+      ],
+      "after": [
+        "300.10",
+        1
+      ],
+      "basis": "Adult CHF 300 franchise threshold: <=CHF 300.00 -> CHF 0 Selbstbehalt; CHF 300.10 -> 10% of 0.10 = CHF 0.01"
+    },
+    "adultCapCliff": {
+      "field": "annualMedicalCostsChf",
+      "outputId": "selbstbehaltChf",
+      "evaluationDate": "2026-06-01",
+      "before": [
+        "7299.90",
+        69999
+      ],
+      "at": [
+        "7300.00",
+        70000
+      ],
+      "after": [
+        "7300.10",
+        70000
+      ],
+      "basis": "Adult CHF 300 + CHF 700 cap threshold at CHF 7,300.00: 7299.90->699.99; 7300.00->700.00; 7300.10->capped 700.00"
+    }
+  }
+}

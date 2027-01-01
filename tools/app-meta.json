@@ -1,0 +1,68 @@
+{
+  "slug": "ch-krankenkasse",
+  "region": "CH",
+  "modelFamily": "M11",
+  "defaultLang": "de",
+  "themeColor": "#b91c1c",
+  "bgColor": "#f7f7f4",
+  "displayNameEn": "CH KVG Deductible & Selbstbehalt Calculator (2026)",
+  "displayNameZh": "瑞士 KVG 健保自付額試算（CH 2026）",
+  "shortName": "CH KVG Franchise",
+  "descriptionEn": "Calculate Swiss KVG/LAMal mandatory health insurance deductible (Franchise) and 10% Selbstbehalt offline for adults (CHF 300–2,500, CHF 700 cap) and children (CHF 0–600, CHF 350 cap).",
+  "langs": ["de", "fr", "it", "en", "zh-TW"],
+  "presets": {
+    "adult300": {
+      "insuredType": "adult",
+      "franchiseChf": "300",
+      "annualMedicalCostsChf": "2000.00",
+      "monthlyPremiumChf": "420.00",
+      "hospitalDays": "0"
+    },
+    "adult2500Low": {
+      "insuredType": "adult",
+      "franchiseChf": "2500",
+      "annualMedicalCostsChf": "2000.00",
+      "monthlyPremiumChf": "310.00",
+      "hospitalDays": "0"
+    },
+    "adult2500High": {
+      "insuredType": "adult",
+      "franchiseChf": "2500",
+      "annualMedicalCostsChf": "15000.00",
+      "monthlyPremiumChf": "310.00",
+      "hospitalDays": "3"
+    },
+    "child0": {
+      "insuredType": "child",
+      "franchiseChf": "0",
+      "annualMedicalCostsChf": "5000.00",
+      "monthlyPremiumChf": "115.00",
+      "hospitalDays": "0"
+    }
+  },
+  "directoryNames": {
+    "en": "CH KVG Deductible Optimizer (Switzerland)",
+    "zh-TW": "瑞士 KVG 健保自付額試算（CH）",
+    "zh-CN": "瑞士 KVG 医保免赔额测算（CH）",
+    "ja": "スイス健康保険KVG免責額計算（CH）",
+    "ko": "스위스 KVG 건강보험 공제액 계산기",
+    "es": "Optimizador franquicia KVG (Suiza)",
+    "pt": "Otimizador franquia KVG (Suíça)",
+    "fr": "Optimiseur franchise LAMal (Suisse)",
+    "de": "KVG-Franchise-Rechner (Schweiz)",
+    "it": "Calcolatore franchigia LAMal (Svizzera)",
+    "ru": "Калькулятор франшизы KVG (Швейцария)",
+    "tr": "İsviçre KVG Sigorta Muafiyet Hesaplayıcı",
+    "ar": "حاسبة تحمل تأمين KVG (سويسرا)",
+    "hi": "स्विट्ज़रलैंड KVG बीमा कटौती कैलकुलेटर",
+    "bn": "সুইজারল্যান্ড KVG স্বাস্থ্যবীমা ক্যালकुलेटर",
+    "id": "Kalkulator Deductible KVG (Swiss)",
+    "vi": "Tính mức miễn thường KVG (Thụy Sĩ)",
+    "th": "คำนวณค่าเสียหายส่วนแรก KVG (สวิตเซอร์แลนด์)"
+  },
+  "lawScopeZh": "瑞士強制基本健保（KVG / LAMal）2026 成人（Franchise CHF 300–2,500、10% Selbstbehalt 上限 CHF 700）與兒童（Franchise CHF 0–600、上限 CHF 350）及成人住院費 CHF 15/日之桌機雙欄、手機觸控與 A4 列印",
+  "taskSummaryZh": "瑞士 KVG/LAMal 健保自付額（成人／兒童 Franchise、10% Selbstbehalt 上限與住院日費）2026 即時試算、情境預設、CSV 匯出與 A4 列印",
+  "phoneMinimumZh": "觸控目標 ≥ 44px，首屏即見 3 項核心 KPI 指標（年自付額、Franchise、10% 自負額）與完整明細",
+  "phoneReasonZh": "行動裝置快速查詢瑞士 KVG 成人與兒童自付額上限與年醫療成本",
+  "desktopReasonZh": "桌面瀏覽器核對 KVG Art. 64 / KVV Art. 103 條文、保險給付明細與 A4 列印存檔"
+}

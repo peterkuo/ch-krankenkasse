@@ -1,22 +1,29 @@
 {
-  "name": "CH KVG Franchise Optimizer",
-  "short_name": "KVG Franchise",
-  "lang": "en",
-  "start_url": "./",
+  "name": "CH KVG Deductible & Selbstbehalt Calculator (2026)",
+  "short_name": "CH KVG Franchise",
+  "description": "Calculate Swiss KVG/LAMal mandatory health insurance deductible (Franchise) and 10% Selbstbehalt offline for adults (CHF 300–2,500, CHF 700 cap) and children (CHF 0–600, CHF 350 cap).",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f5f3ec",
-  "theme_color": "#f5f3ec",
+  "background_color": "#f7f7f4",
+  "theme_color": "#b91c1c",
   "icons": [
+    {
+      "src": "./icons/app-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
     {
       "src": "./icons/app-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "./icons/app-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }

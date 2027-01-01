@@ -1,557 +1,509 @@
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'ch-krankenkasse.language';
-const stateKey = 'ch-krankenkasse.state.v1';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-const toastText = el('toastText');
-const undoBtn = el('undoBtn');
+(() => {
+  const calc = globalThis.chKrankenkasseCalc;
+  const shell = globalThis.calcKitShell;
+  const desc = globalThis.CalculatorDescriptor;
+  if (!calc || !shell || !desc) return;
 
-const DEFAULT_STATE = Object.freeze({
-  schemaVersion: 1,
-  expectedSpend: 1500,
-  p300: 460,
-  p2500: 340,
-  customAll: false,
-  quotes: { 300: 460, 500: 449, 1000: 422, 1500: 395, 2000: 367, 2500: 340 },
-  inspectFranchise: 2500
-});
+  const { STORAGE_KEYS, PRESETS } = calc;
+  const FIELD_IDS = (desc.inputs || []).map(f => f.id);
+  const DEFAULT_STATE = Object.freeze(
+    Object.fromEntries((desc.inputs || []).map(f => [f.id, String(f.default)]))
+  );
+  const SUPPORTED_LANGS = ['de', 'fr', 'it', 'en', 'zh-TW'];
+  const ADULT_FRANCHISES = ['300', '500', '1000', '1500', '2000', '2500'];
+  const CHILD_FRANCHISES = ['0', '100', '200', '300', '400', '500', '600'];
 
-let state = loadState();
-let lastUndoSnapshot = null;
-let toastTimer = 0;
-
-function showToast(message, options = {}) {
-  if (!toast || !toastText) return;
-  const durationMs = options.durationMs ?? 1800;
-  clearTimeout(toastTimer);
-  toastText.textContent = String(message ?? '');
-  if (options.canUndo && undoBtn) {
-    undoBtn.hidden = false;
-    toast.classList.add('has-action');
-  } else if (undoBtn) {
-    undoBtn.hidden = true;
-    toast.classList.remove('has-action');
-  }
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
-  }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show', 'has-action');
-    if (undoBtn) undoBtn.hidden = true;
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(stateKey);
-    if (!raw) return normalizeConfig(DEFAULT_STATE);
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
-    return normalizeConfig(parsed);
-  } catch {
-    return normalizeConfig(DEFAULT_STATE);
-  }
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
-  } catch {
-    // Ignore storage quota or private mode restrictions cleanly.
-  }
-}
-
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
-
-function currentLang() {
-  return choice || detectLanguage(navigator.languages, navigator.language);
-}
-
-function formatChf(amount, decimals = 0) {
-  const num = Number(amount) || 0;
-  const fixed = decimals > 0 ? num.toFixed(decimals) : String(Math.round(num));
-  const [intPart, decPart] = fixed.split('.');
-  const sep = currentLang() === 'de' ? "'" : ',';
-  const grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-  return 'CHF ' + (decPart ? grouped + '.' + decPart : grouped);
-}
-
-function formatNum(amount) {
-  const sep = currentLang() === 'de' ? "'" : ',';
-  return String(Math.round(Number(amount) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
-}
-
-function translate() {
-  const code = currentLang();
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = 'ltr';
-  document.title = t.appTitle;
-  el('appTitle').textContent = t.appTitle;
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language', 'help', 'close']) {
-    const node = el(id);
-    if (node) node.setAttribute('aria-label', t[id]);
-  }
-  const moreApps = el('moreApps');
-  if (moreApps && t.moreAppsAria) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  for (const node of document.querySelectorAll('[data-text]')) {
-    const key = node.dataset.text;
-    if (Object.hasOwn(t, key)) node.textContent = t[key];
-  }
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'ch-krankenkasse', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
-  }
-  render();
-}
-
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null, '', url);
-  }
-  translate();
-};
-
-window.addEventListener('languagechange', () => { if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-
-function svgEl(tag, attrs = {}, text = '') {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
-  if (text) node.textContent = text;
-  return node;
-}
-
-function renderChart(analysis) {
-  const svg = el('kvgSvg');
-  if (!svg) return;
-  const W = 640;
-  const H = 246;
-  const pad = { top: 24, right: 20, bottom: 30, left: 60 };
-  const plotW = W - pad.left - pad.right;
-  const plotH = H - pad.top - pad.bottom;
-
-  const { curve, optimal } = analysis;
-  const rawMin = Math.floor(curve.minCost / 500) * 500;
-  const rawMax = Math.ceil(curve.maxCost / 500) * 500;
-  const minY = Math.max(0, rawMin - 500);
-  const maxY = Math.max(minY + 1500, rawMax + 500);
-
-  const xOf = s => pad.left + (Math.min(CHART_MAX_SPEND, Math.max(0, s)) / CHART_MAX_SPEND) * plotW;
-  const yOf = c => pad.top + (1 - (Math.min(maxY, Math.max(minY, c)) - minY) / (maxY - minY)) * plotH;
-
-  const nodes = [];
-
-  // Horizontal gridlines (4 steps)
-  const yStep = Math.max(500, Math.round((maxY - minY) / 4 / 500) * 500);
-  for (let val = minY; val <= maxY; val += yStep) {
-    const y = yOf(val);
-    nodes.push(svgEl('line', {
-      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
-      stroke: '#e2e0d5', 'stroke-width': 1
-    }));
-    nodes.push(svgEl('text', {
-      x: pad.left - 8, y: y + 4,
-      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
-    }, formatNum(val)));
+  function createDefaultState() {
+    return { ...DEFAULT_STATE };
   }
 
-  // X-axis grid & labels (0, 2000, 4000, 6000, 8000, 10000)
-  for (let val = 0; val <= CHART_MAX_SPEND; val += 2000) {
-    const x = xOf(val);
-    nodes.push(svgEl('text', {
-      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
-    }, val === 0 ? '0' : (val / 1000) + 'k'));
-  }
-
-  // Break-even vertical line
-  const be = curve.breakEven;
-  if (Number.isFinite(be.spend) && be.spend > 0 && be.spend < CHART_MAX_SPEND) {
-    const bx = xOf(be.spend);
-    const beEval = evaluateFranchise(be.spend, 2500, analysis.config.p2500);
-    const by = yOf(beEval.totalCost);
-    nodes.push(svgEl('line', {
-      x1: bx, y1: pad.top, x2: bx, y2: H - pad.bottom,
-      stroke: '#9a5b13', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
-    }));
-    nodes.push(svgEl('circle', {
-      cx: bx, cy: by, r: 4.5,
-      fill: '#fbf2e1', stroke: '#9a5b13', 'stroke-width': 2
-    }));
-    nodes.push(svgEl('text', {
-      x: bx, y: pad.top - 7,
-      'text-anchor': bx > W - 80 ? 'end' : bx < pad.left + 60 ? 'start' : 'middle',
-      fill: '#9a5b13', 'font-size': 11, 'font-weight': 700
-    }, formatChf(be.spend)));
-  }
-
-  // Intermediate franchise faint curve if user picked/won an intermediate one
-  if (optimal.franchise !== 300 && optimal.franchise !== 2500) {
-    const ptsMid = curve.series[optimal.franchise].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
-    nodes.push(svgEl('polyline', {
-      fill: 'none', stroke: '#9a5b13', 'stroke-width': 2, 'stroke-dasharray': '5 3',
-      points: ptsMid
-    }));
-  }
-
-  // CHF 300 curve
-  const pts300 = curve.series[300].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
-  nodes.push(svgEl('polyline', {
-    fill: 'none', stroke: '#4f6478', 'stroke-width': 2.5,
-    'stroke-linejoin': 'round', points: pts300
-  }));
-
-  // CHF 2,500 curve
-  const pts2500 = curve.series[2500].map(p => `${xOf(p.spend).toFixed(1)},${yOf(p.totalCost).toFixed(1)}`).join(' ');
-  nodes.push(svgEl('polyline', {
-    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.8,
-    'stroke-linejoin': 'round', points: pts2500
-  }));
-
-  // Current expected spend crosshair + optimal dot
-  const clampedSpend = Math.min(CHART_MAX_SPEND, Math.max(0, analysis.config.expectedSpend));
-  const sx = xOf(clampedSpend);
-  nodes.push(svgEl('line', {
-    x1: sx, y1: pad.top, x2: sx, y2: H - pad.bottom,
-    stroke: '#252f28', 'stroke-width': 1.2, 'stroke-opacity': 0.4
-  }));
-  const optAtSpend = evaluateFranchise(clampedSpend, optimal.franchise, analysis.config.quotes[optimal.franchise]);
-  nodes.push(svgEl('circle', {
-    cx: sx, cy: yOf(optAtSpend.totalCost), r: 6,
-    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
-  }));
-
-  svg.replaceChildren(...nodes);
-}
-
-function renderFranchiseRows(analysis, t) {
-  const container = el('franchiseList');
-  if (!container) return;
-  const rows = analysis.rows;
-  const optF = analysis.optimal.franchise;
-  const inspF = analysis.inspected.franchise;
-
-  const nodes = rows.map(row => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fr-row' + (row.franchise === optF ? ' is-best' : '');
-    btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-selected', String(row.franchise === inspF));
-
-    const head = document.createElement('div');
-    head.className = 'fr-head';
-    const title = document.createElement('span');
-    title.dir = 'ltr';
-    title.textContent = formatChf(row.franchise);
-    head.append(title);
-    if (row.franchise === optF) {
-      const badge = document.createElement('span');
-      badge.className = 'best-tag';
-      badge.textContent = t.bestBadge;
-      head.append(badge);
-    }
-
-    const colPrem = document.createElement('div');
-    colPrem.className = 'fr-col fr-col-prem';
-    const colPremLbl = document.createElement('small');
-    colPremLbl.textContent = t.colPremium;
-    const colPremVal = document.createElement('strong');
-    colPremVal.dir = 'ltr';
-    colPremVal.textContent = formatNum(row.annualPremium);
-    colPrem.append(colPremLbl, colPremVal);
-
-    const colOop = document.createElement('div');
-    colOop.className = 'fr-col';
-    const colOopLbl = document.createElement('small');
-    colOopLbl.textContent = t.colOop;
-    const colOopVal = document.createElement('strong');
-    colOopVal.dir = 'ltr';
-    colOopVal.textContent = formatNum(row.outOfPocket);
-    colOop.append(colOopLbl, colOopVal);
-
-    const colTotal = document.createElement('div');
-    colTotal.className = 'fr-col';
-    const colTotalLbl = document.createElement('small');
-    colTotalLbl.textContent = t.colTotal;
-    const colTotalVal = document.createElement('strong');
-    colTotalVal.dir = 'ltr';
-    colTotalVal.textContent = formatChf(row.totalCost);
-    colTotal.append(colTotalLbl, colTotalVal);
-
-    btn.append(head, colPrem, colOop, colTotal);
-    btn.onclick = () => {
-      state = normalizeConfig({ ...state, inspectFranchise: row.franchise });
-      saveState();
-      render();
-    };
-    return btn;
-  });
-
-  container.replaceChildren(...nodes);
-}
-
-function render() {
-  const code = currentLang();
-  const t = messages[code];
-  const analysis = analyzeKvg(state);
-  state = analysis.config;
-
-  // Hero card
-  const pill = el('statusPill');
-  const statusMap = {
-    opt2500: t.statusOpt2500,
-    opt300: t.statusOpt300,
-    optMid: t.statusOptMid,
-    breakeven: t.statusBreakeven
+  const stateSchema = {
+    isValidV2: raw => {
+      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+      for (const k of FIELD_IDS) {
+        if (!Object.prototype.hasOwnProperty.call(raw, k)) return false;
+        if (typeof raw[k] !== 'string') return false;
+      }
+      return calc.compute(raw).ok === true;
+    },
+    runtimeToV2: rt => Object.fromEntries(FIELD_IDS.map(k => [k, String(rt[k] ?? '')])),
+    v2ToRuntime: v2 => Object.fromEntries(FIELD_IDS.map(k => [k, String(v2[k] ?? '')]))
   };
-  pill.dataset.status = analysis.status;
-  pill.textContent = statusMap[analysis.status];
 
-  el('optimalFranchise').textContent = formatChf(analysis.optimal.franchise);
-  el('heroSub').textContent = t.heroSub
-    .replace('{total}', formatChf(analysis.optimal.totalCost))
-    .replace('{save}', formatChf(analysis.savingsVsAlt))
-    .replace('{alt}', formatNum(analysis.vsAlt.franchise));
+  const storage = shell.createStorageAdapter(STORAGE_KEYS, stateSchema);
+  let currentLang = 'de';
+  let runtime = createDefaultState();
+  let drafts = {};
+  let undoSnapshot = null;
+  let undoTimer = null;
+  let lastResult = null;
 
-  const be = analysis.breakEven;
-  let beText;
-  if (be.regime === 'always300') beText = t.breakEvenAlways300;
-  else if (be.regime === 'always2500') beText = t.breakEvenAlways2500;
-  else beText = formatChf(be.spend) + ' / yr';
-  el('breakEvenValue').textContent = beText;
-
-  // Sync inputs without clobbering active typing
-  const spendInput = el('spend');
-  if (document.activeElement !== spendInput) spendInput.value = String(state.expectedSpend);
-  el('spendRange').value = String(Math.min(10000, state.expectedSpend));
-
-  for (const btn of document.querySelectorAll('[data-spend]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.spend) === state.expectedSpend));
+  function getDict() {
+    const m = typeof messages !== 'undefined' ? messages : {};
+    return m[currentLang] || m.de || {};
   }
 
-  const p300Input = el('p300');
-  if (document.activeElement !== p300Input) p300Input.value = String(state.p300);
-  const p2500Input = el('p2500');
-  if (document.activeElement !== p2500Input) p2500Input.value = String(state.p2500);
-
-const midInputIds = Object.freeze({ 500: 'p500', 1000: 'p1000', 1500: 'p1500', 2000: 'p2000' });
-
-  for (const [f, id] of Object.entries(midInputIds)) {
-    const inp = el(id);
-    if (inp && document.activeElement !== inp) inp.value = String(Math.round(state.quotes[f]));
+  function formatChfRappen(rappen) {
+    const n = Number(rappen);
+    if (!Number.isFinite(n)) return '—';
+    const neg = n < 0;
+    const abs = Math.round(Math.abs(n));
+    const whole = Math.floor(abs / 100);
+    const rem = String(abs % 100).padStart(2, '0');
+    const sep = (currentLang === 'de' || currentLang === 'fr' || currentLang === 'it') ? "'" : ',';
+    const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, sep);
+    return (neg ? '-CHF ' : 'CHF ') + grouped + '.' + rem;
   }
 
-  const capWarn = el('capWarning');
-  if (analysis.exceedsStatutoryCap) {
-    capWarn.hidden = false;
-    capWarn.textContent = t.capWarning.replace('{diff}', formatNum(12 * (state.p300 - state.p2500)));
-  } else {
-    capWarn.hidden = true;
+  function formatPctFromBps(bps) {
+    const n = Number(bps);
+    if (!Number.isFinite(n)) return '—';
+    return (n / 100).toFixed(2) + ' %';
   }
 
-  const toggleBtn = el('toggleAllQuotes');
-  const midPanel = el('midQuotesPanel');
-  const autoHint = el('autoHint');
-  toggleBtn.setAttribute('aria-expanded', String(state.customAll));
-  toggleBtn.textContent = state.customAll ? t.toggleAllClose : t.toggleAllOpen;
-  midPanel.hidden = !state.customAll;
-  autoHint.hidden = state.customAll;
-
-  renderChart(analysis);
-  renderFranchiseRows(analysis, t);
-
-  // Breakdown
-  const insp = analysis.inspected;
-  el('inspectHeading').textContent = t.inspectHeading.replace('{f}', formatNum(insp.franchise));
-  el('bdPremium').textContent = formatChf(insp.annualPremium);
-  el('bdDeductible').textContent = formatChf(insp.deductiblePaid);
-  el('bdSelbstbehalt').textContent = formatChf(insp.selbstbehalt);
-  el('bdTotal').textContent = formatChf(insp.totalCost);
-}
-
-// Event wiring
-function updateConfig(patch) {
-  state = normalizeConfig({ ...state, ...patch });
-  saveState();
-  render();
-}
-
-el('spendDown').onclick = () => updateConfig({ expectedSpend: Math.max(0, state.expectedSpend - 200) });
-el('spendUp').onclick = () => updateConfig({ expectedSpend: Math.min(50000, state.expectedSpend + 200) });
-el('spend').oninput = () => {
-  const v = Number(el('spend').value);
-  if (Number.isFinite(v) && v >= 0) updateConfig({ expectedSpend: v });
-};
-el('spend').onblur = () => { el('spend').value = String(state.expectedSpend); };
-el('spendRange').oninput = () => updateConfig({ expectedSpend: Number(el('spendRange').value) });
-
-for (const btn of document.querySelectorAll('[data-spend]')) {
-  btn.onclick = () => updateConfig({ expectedSpend: Number(btn.dataset.spend) });
-}
-
-el('p300Down').onclick = () => updateConfig({ p300: Math.max(100, state.p300 - 10) });
-el('p300Up').onclick = () => updateConfig({ p300: Math.min(1500, state.p300 + 10) });
-el('p300').oninput = () => {
-  const v = Number(el('p300').value);
-  if (Number.isFinite(v) && v >= 100) updateConfig({ p300: v });
-};
-el('p300').onblur = () => { el('p300').value = String(state.p300); };
-
-el('p2500Down').onclick = () => updateConfig({ p2500: Math.max(50, state.p2500 - 10) });
-el('p2500Up').onclick = () => updateConfig({ p2500: Math.min(state.p300, state.p2500 + 10) });
-el('p2500').oninput = () => {
-  const v = Number(el('p2500').value);
-  if (Number.isFinite(v) && v >= 50) updateConfig({ p2500: v });
-};
-el('p2500').onblur = () => { el('p2500').value = String(state.p2500); };
-
-el('toggleAllQuotes').onclick = () => {
-  updateConfig({ customAll: !state.customAll });
-};
-
-for (const [fStr, id] of Object.entries({ 500: 'p500', 1000: 'p1000', 1500: 'p1500', 2000: 'p2000' })) {
-  const f = Number(fStr);
-  const inp = el(id);
-  if (!inp) continue;
-  inp.oninput = () => {
-    const v = Number(inp.value);
-    if (Number.isFinite(v) && v >= 50) {
-      updateConfig({ customAll: true, quotes: { ...state.quotes, [f]: v } });
+  function syncFranchiseOptions(tier) {
+    const sel = document.getElementById('franchiseChf');
+    if (!sel) return;
+    const allowed = tier === 'child' ? CHILD_FRANCHISES : ADULT_FRANCHISES;
+    for (const opt of sel.options) {
+      const ok = allowed.includes(opt.value);
+      opt.disabled = !ok;
+      opt.hidden = !ok;
     }
-  };
-  inp.onblur = () => { inp.value = String(Math.round(state.quotes[f])); };
-}
+  }
 
-// Click/scrub directly on the SVG chart to adjust expected medical spend
-function scrubChart(clientX) {
-  const svg = el('kvgSvg');
-  if (!svg) return;
-  const rect = svg.getBoundingClientRect();
-  if (!rect.width) return;
-  const svgX = ((clientX - rect.left) / rect.width) * 640;
-  const t = Math.max(0, Math.min(1, (svgX - 60) / (640 - 60 - 20)));
-  const spend = Math.round((t * CHART_MAX_SPEND) / 100) * 100;
-  updateConfig({ expectedSpend: spend });
-}
+  function setLang(lang, persist = true) {
+    currentLang = SUPPORTED_LANGS.includes(lang) ? lang : 'de';
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = 'ltr';
+    const sel = document.getElementById('langSelect');
+    if (sel) sel.value = currentLang;
+    if (persist) storage.safeSet(STORAGE_KEYS.lang, currentLang);
+    const d = getDict();
+    if (d.title) document.title = d.title;
+    document.querySelectorAll('[data-text]').forEach(el => {
+      const k = el.dataset.text;
+      if (k && d[k]) el.textContent = d[k];
+    });
+    document.querySelectorAll('[data-title]').forEach(el => {
+      const k = el.dataset.title;
+      if (k && d[k]) el.title = d[k];
+    });
+    render();
+  }
 
-el('kvgSvg').addEventListener('pointerdown', e => {
-  scrubChart(e.clientX);
-});
+  function armUndo(prevRuntime, prevDrafts) {
+    undoSnapshot = { runtime: { ...prevRuntime }, drafts: { ...prevDrafts } };
+    clearTimeout(undoTimer);
+    undoTimer = setTimeout(() => { undoSnapshot = null; renderAlerts(); }, 8000);
+  }
 
-el('shareResult').onclick = async () => {
-  const code = currentLang();
-  const t = messages[code];
-  const analysis = analyzeKvg(state);
-  const be = analysis.breakEven;
-  const beText = be.regime === 'always300' ? t.breakEvenAlways300
-    : be.regime === 'always2500' ? t.breakEvenAlways2500
-    : formatChf(be.spend) + '/yr';
-  const summary = t.summaryTemplate
-    .replace('{spend}', formatNum(state.expectedSpend))
-    .replace('{p300}', formatNum(state.p300))
-    .replace('{p2500}', formatNum(state.p2500))
-    .replace('{opt}', formatNum(analysis.optimal.franchise))
-    .replace('{total}', formatNum(analysis.optimal.totalCost))
-    .replace('{save}', formatNum(analysis.savingsVsAlt))
-    .replace('{alt}', formatNum(analysis.vsAlt.franchise))
-    .replace('{be}', beText);
+  function syncInputsToDom() {
+    const st = storage.getState();
+    const activeTier = Object.prototype.hasOwnProperty.call(drafts, 'insuredType')
+      ? drafts.insuredType
+      : runtime.insuredType;
+    syncFranchiseOptions(activeTier);
 
-  if (navigator.share && typeof navigator.share === 'function') {
-    try {
-      await navigator.share({ title: t.summaryTitle, text: summary });
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const val = Object.prototype.hasOwnProperty.call(drafts, id) ? drafts[id] : runtime[id];
+      if (el.value !== String(val)) el.value = String(val);
+      el.setAttribute('aria-invalid', Object.prototype.hasOwnProperty.call(drafts, id) ? 'true' : 'false');
+    });
+
+    const toggle = document.getElementById('saveToggle');
+    if (toggle) toggle.checked = st.storageOptIn;
+    const hasSavedControls = st.storageOptIn || st.storageCorruptError || st.conflictPending || st.clearFailedError;
+    const clearBtn = document.getElementById('clearSavedBtn');
+    const confirmBtn = document.getElementById('confirmClearBtn');
+    const cancelBtn = document.getElementById('cancelClearBtn');
+    if (clearBtn) clearBtn.hidden = !hasSavedControls || st.pendingClearConfirm;
+    if (confirmBtn) confirmBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+    if (cancelBtn) cancelBtn.hidden = !hasSavedControls || !st.pendingClearConfirm;
+  }
+
+  function renderAlerts() {
+    const host = document.getElementById('alertHost');
+    if (!host) return;
+    host.textContent = '';
+    const d = getDict();
+    const st = storage.getState();
+
+    if (undoSnapshot) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.undoNotice;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn-sm';
+      btn.textContent = d.undoBtn;
+      btn.onclick = () => {
+        if (!undoSnapshot) return;
+        runtime = { ...undoSnapshot.runtime };
+        drafts = { ...undoSnapshot.drafts };
+        undoSnapshot = null;
+        clearTimeout(undoTimer);
+        if (storage.getState().storageOptIn && Object.keys(drafts).length === 0) {
+          storage.writeStateV2(runtime, false);
+        }
+        render();
+      };
+      box.append(p, btn);
+      host.appendChild(box);
+    }
+
+    if (st.clearFailedError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.clearFailedNotice;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn-sm btn-danger';
+      retryBtn.textContent = d.retryClear;
+      retryBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+      box.append(p, retryBtn);
+      host.appendChild(box);
+    }
+
+    if (st.storageCorruptError) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-danger';
+      const p = document.createElement('span');
+      p.textContent = d.corruptNotice;
+      if (!st.pendingRecoverConfirm) {
+        const startBtn = document.createElement('button');
+        startBtn.type = 'button';
+        startBtn.className = 'btn-sm';
+        startBtn.textContent = d.recoverDefaults;
+        startBtn.onclick = () => { storage.setPendingRecoverConfirm(true); renderAlerts(); };
+        box.append(p, startBtn);
+      } else {
+        const clearOnlyBtn = document.createElement('button');
+        clearOnlyBtn.type = 'button';
+        clearOnlyBtn.className = 'btn-sm btn-danger';
+        clearOnlyBtn.textContent = d.clearCorruptOnly;
+        clearOnlyBtn.onclick = () => { storage.clearAllAppStorage(); render(); };
+        const clearResetBtn = document.createElement('button');
+        clearResetBtn.type = 'button';
+        clearResetBtn.className = 'btn-sm btn-danger';
+        clearResetBtn.textContent = d.resetInputsToo;
+        clearResetBtn.onclick = () => {
+          armUndo(runtime, drafts);
+          if (storage.clearAllAppStorage()) {
+            runtime = createDefaultState();
+            drafts = {};
+          }
+          render();
+        };
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn-sm';
+        cancelBtn.textContent = d.cancelBtn;
+        cancelBtn.onclick = () => { storage.setPendingRecoverConfirm(false); renderAlerts(); };
+        box.append(p, clearOnlyBtn, clearResetBtn, cancelBtn);
+      }
+      host.appendChild(box);
+    }
+
+    if (st.conflictPending) {
+      const box = document.createElement('div');
+      box.className = 'alert alert-warn';
+      const p = document.createElement('span');
+      p.textContent = d.conflictNotice;
+      const reloadBtn = document.createElement('button');
+      reloadBtn.type = 'button';
+      reloadBtn.className = 'btn-sm';
+      reloadBtn.textContent = d.reloadLatest;
+      reloadBtn.onclick = () => {
+        const loaded = storage.reloadLatestFromStorage();
+        if (loaded.ok) { runtime = loaded.runtime; drafts = {}; }
+        render();
+      };
+      const overwriteBtn = document.createElement('button');
+      overwriteBtn.type = 'button';
+      overwriteBtn.className = 'btn-sm';
+      overwriteBtn.textContent = d.overwriteSaved;
+      overwriteBtn.onclick = () => {
+        storage.clearConflict();
+        storage.writeStateV2(runtime, true, true);
+        render();
+      };
+      box.append(p, reloadBtn, overwriteBtn);
+      host.appendChild(box);
+    }
+  }
+
+  function render() {
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    if (mBox) mBox.hidden = true;
+    if (mArea) mArea.value = '';
+
+    syncInputsToDom();
+    renderAlerts();
+
+    const d = getDict();
+    const res = calc.evaluateRuntimeWithDrafts(runtime, drafts);
+    lastResult = res;
+
+    const statusEl = document.getElementById('statusBanner');
+    const actionBtns = ['copyBtn', 'csvBtn', 'printBtn'].map(id => document.getElementById(id));
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    const OUTPUT_IDS = [
+      'msOopVal', 'msFranchiseVal', 'msSelbstbehaltVal',
+      'kpiOopVal', 'kpiFranchiseVal', 'kpiSelbstbehaltVal', 'kpiTotalAnnualVal',
+      'rowTierVal', 'rowFranchisePaidVal', 'rowExcessVal', 'rowSelbstbehaltVal',
+      'rowCapVal', 'rowCapStatusVal', 'rowOopTotalVal', 'rowMaxOopVal',
+      'rowCapThresholdVal', 'rowInsurerPaysVal', 'rowCopayRateVal',
+      'rowAnnualPremiumVal', 'rowHospitalFeeVal', 'rowGrandTotalVal'
+    ];
+
+    if (!res.ok) {
+      if (res.errorField) {
+        const badEl = document.getElementById(res.errorField);
+        if (badEl) badEl.setAttribute('aria-invalid', 'true');
+      }
+      if (statusEl) {
+        statusEl.className = 'status-banner status-danger';
+        statusEl.textContent = d.errInvalidInput + (res.errorField ? ' (' + res.errorField + ')' : '');
+      }
+      OUTPUT_IDS.forEach(id => setText(id, '—'));
+      actionBtns.forEach(b => { if (b) b.disabled = true; });
       return;
-    } catch (err) {
-      if (err && err.name === 'AbortError') return;
+    }
+    actionBtns.forEach(b => { if (b) b.disabled = false; });
+
+    setText('msOopVal', formatChfRappen(res.totalOutOfPocketChf));
+    setText('msFranchiseVal', formatChfRappen(res.franchisePaidChf));
+    setText('msSelbstbehaltVal', formatChfRappen(res.selbstbehaltChf));
+
+    setText('kpiOopVal', formatChfRappen(res.totalOutOfPocketChf));
+    setText('kpiFranchiseVal', formatChfRappen(res.franchisePaidChf));
+    setText('kpiSelbstbehaltVal', formatChfRappen(res.selbstbehaltChf));
+    setText('kpiTotalAnnualVal', formatChfRappen(res.totalAnnualCostChf));
+
+    setText('rowTierVal', runtime.insuredType === 'child' ? d.optChild : d.optAdult);
+    setText('rowFranchisePaidVal', formatChfRappen(res.franchisePaidChf));
+    setText('rowExcessVal', formatChfRappen(res.excessOverFranchiseChf));
+    setText('rowSelbstbehaltVal', formatChfRappen(res.selbstbehaltChf));
+    setText('rowCapVal', formatChfRappen(res.selbstbehaltCapChf));
+    setText('rowCapStatusVal', res.capReached ? d.valCapReached : d.valCapOpen);
+    setText('rowOopTotalVal', formatChfRappen(res.totalOutOfPocketChf));
+    setText('rowMaxOopVal', formatChfRappen(res.maxOutOfPocketChf));
+    setText('rowCapThresholdVal', formatChfRappen(res.capThresholdSpendChf));
+    setText('rowInsurerPaysVal', formatChfRappen(res.insurerReimbursedChf));
+    setText('rowCopayRateVal', formatPctFromBps(res.effectiveCopayRateBps));
+    setText('rowAnnualPremiumVal', formatChfRappen(res.annualPremiumChf));
+    setText('rowHospitalFeeVal', formatChfRappen(res.hospitalContributionChf));
+    setText('rowGrandTotalVal', formatChfRappen(res.totalAnnualCostChf));
+
+    let bannerCls = 'status-ok';
+    let bannerMsg = d.stActiveCopay;
+    if (Number(runtime.annualMedicalCostsChf) === 0) {
+      bannerCls = 'status-info';
+      bannerMsg = d.stZeroCosts;
+    } else if (res.excessOverFranchiseChf === 0) {
+      bannerCls = 'status-info';
+      bannerMsg = d.stBelowFranchise;
+    } else if (res.capReached) {
+      bannerCls = 'status-warn';
+      bannerMsg = d.stCapReached;
+    }
+    if (statusEl) {
+      statusEl.className = 'status-banner ' + bannerCls;
+      statusEl.textContent = bannerMsg;
     }
   }
-  try {
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      await navigator.clipboard.writeText(summary);
-      showToast(t.shareCopied);
+
+  function showToast(text) {
+    const el = document.getElementById('toastStatus');
+    if (!el) return;
+    el.textContent = text;
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => { el.textContent = ''; }, 3000);
+  }
+
+  function onFieldInput(id, raw) {
+    const trimmed = String(raw).trim();
+    const candidate = { ...runtime, ...drafts, [id]: trimmed };
+    if (id === 'insuredType') {
+      const allowed = trimmed === 'child' ? CHILD_FRANCHISES : ADULT_FRANCHISES;
+      if (!allowed.includes(String(candidate.franchiseChf))) {
+        candidate.franchiseChf = trimmed === 'child' ? '0' : '300';
+      }
+    }
+    const check = calc.compute(candidate);
+    if (check.ok) {
+      drafts = {};
+      runtime = candidate;
+      storage.setDirty(true);
+      if (storage.getState().storageOptIn) {
+        storage.writeStateV2(runtime, false);
+      }
     } else {
-      showToast(t.shareFailed);
+      drafts = { ...drafts, [id]: raw };
     }
-  } catch {
-    showToast(t.shareFailed);
+    render();
   }
-};
 
-el('resetBtn').onclick = () => {
-  lastUndoSnapshot = { ...state, quotes: { ...state.quotes } };
-  state = normalizeConfig(DEFAULT_STATE);
-  saveState();
-  render();
-  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
-};
-
-undoBtn.onclick = () => {
-  if (!lastUndoSnapshot) return;
-  state = normalizeConfig(lastUndoSnapshot);
-  lastUndoSnapshot = null;
-  saveState();
-  render();
-  clearTimeout(toastTimer);
-  toast.classList.remove('show', 'has-action');
-  undoBtn.hidden = true;
-  if (typeof toast.hidePopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  function buildSummaryText() {
+    if (!lastResult || !lastResult.ok) return '';
+    const r = lastResult;
+    const d = getDict();
+    const tierLbl = runtime.insuredType === 'child' ? d.optChild : d.optAdult;
+    return [
+      d.title,
+      `${d.rowTier}: ${tierLbl} | ${d.lblFranchise}: CHF ${runtime.franchiseChf} | ${d.lblMedicalCosts}: CHF ${runtime.annualMedicalCostsChf}`,
+      `${d.kpiOop}: ${formatChfRappen(r.totalOutOfPocketChf)} (${d.kpiFranchise}: ${formatChfRappen(r.franchisePaidChf)} + ${d.kpiSelbstbehalt}: ${formatChfRappen(r.selbstbehaltChf)})`,
+      `${d.kpiTotalAnnual}: ${formatChfRappen(r.totalAnnualCostChf)} | ${d.rowInsurerPays}: ${formatChfRappen(r.insurerReimbursedChf)}`
+    ].join('\n');
   }
-};
 
-// Global keyboard shortcut '?' to open Help when not typing in an input
-document.addEventListener('keydown', event => {
-  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-    const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if (!dialog.open) {
-      event.preventDefault();
-      dialog.showModal();
-    }
+  function exportCsv() {
+    if (!lastResult || !lastResult.ok) return;
+    const r = lastResult;
+    const d = getDict();
+    const colItem = currentLang === 'zh-TW' ? '項目' : (currentLang === 'de' ? 'Position' : (currentLang === 'fr' ? 'Poste' : (currentLang === 'it' ? 'Voce' : 'Metric')));
+    const colVal = currentLang === 'zh-TW' ? '數值' : (currentLang === 'de' ? 'Wert' : (currentLang === 'fr' ? 'Valeur' : (currentLang === 'it' ? 'Valore' : 'Value')));
+    const tierLbl = runtime.insuredType === 'child' ? d.optChild : d.optAdult;
+    const rows = [
+      [colItem, colVal],
+      ['Rule Set', calc.LAW_META.ruleSetId],
+      [d.lblInsuredType, tierLbl],
+      [d.lblFranchise, runtime.franchiseChf],
+      [d.lblMedicalCosts, runtime.annualMedicalCostsChf],
+      [d.lblMonthlyPremium, runtime.monthlyPremiumChf],
+      [d.lblHospitalDays, runtime.hospitalDays],
+      [d.rowFranchisePaid, formatChfRappen(r.franchisePaidChf)],
+      [d.rowExcess, formatChfRappen(r.excessOverFranchiseChf)],
+      [d.rowSelbstbehalt, formatChfRappen(r.selbstbehaltChf)],
+      [d.rowCap, formatChfRappen(r.selbstbehaltCapChf)],
+      [d.rowCapStatus, r.capReached ? d.valCapReached : d.valCapOpen],
+      [d.rowOopTotal, formatChfRappen(r.totalOutOfPocketChf)],
+      [d.rowMaxOop, formatChfRappen(r.maxOutOfPocketChf)],
+      [d.rowCapThreshold, formatChfRappen(r.capThresholdSpendChf)],
+      [d.rowInsurerPays, formatChfRappen(r.insurerReimbursedChf)],
+      [d.rowCopayRate, formatPctFromBps(r.effectiveCopayRateBps)],
+      [d.rowAnnualPremium, formatChfRappen(r.annualPremiumChf)],
+      [d.rowHospitalFee, formatChfRappen(r.hospitalContributionChf)],
+      [d.rowGrandTotal, formatChfRappen(r.totalAnnualCostChf)]
+    ];
+    shell.exportCsvFile('ch-krankenkasse-2026.csv', rows);
+    showToast(d.csvDone);
   }
-});
 
-window.addEventListener('error', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
-window.addEventListener('unhandledrejection', () => {
-  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
-});
+  function boot() {
+    const relEl = document.getElementById('activeVersion');
+    if (relEl && typeof RELEASE === 'string') relEl.textContent = RELEASE;
 
-translate();
+    const savedLang = storage.safeGet(STORAGE_KEYS.lang);
+    const initialLang = (savedLang.ok && SUPPORTED_LANGS.includes(savedLang.value))
+      ? savedLang.value
+      : 'de';
 
-;(() => {
-  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
-  if (!b || b.dataset.boundShareApp) return;
-  b.dataset.boundShareApp = '1';
-  b.addEventListener('click', async () => {
-    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
-    const title = document.title || '';
-    try {
-      if (navigator.share) { await navigator.share({ title, url: u }); return; }
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
-  });
+    const booted = storage.bootFromStorage();
+    if (booted.restored && booted.runtime) runtime = booted.runtime;
+
+    FIELD_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => onFieldInput(id, e.target.value));
+        el.addEventListener('change', e => onFieldInput(id, e.target.value));
+      }
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        if (!PRESETS[key]) return;
+        armUndo(runtime, drafts);
+        runtime = { ...createDefaultState(), ...PRESETS[key] };
+        drafts = {};
+        if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+        render();
+      });
+    });
+
+    document.getElementById('resetBtn')?.addEventListener('click', () => {
+      armUndo(runtime, drafts);
+      runtime = createDefaultState();
+      drafts = {};
+      if (storage.getState().storageOptIn) storage.writeStateV2(runtime, false);
+      render();
+    });
+
+    document.getElementById('langSelect')?.addEventListener('change', e => setLang(e.target.value, true));
+
+    document.getElementById('saveToggle')?.addEventListener('change', e => {
+      if (e.target.checked) {
+        if (storage.getState().storageCorruptError) { e.target.checked = false; render(); return; }
+        storage.setPendingClearConfirm(false);
+        storage.writeStateV2(runtime, true);
+      } else {
+        e.target.checked = true;
+        storage.setPendingClearConfirm(true);
+      }
+      render();
+    });
+
+    document.getElementById('clearSavedBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(true);
+      render();
+    });
+    document.getElementById('confirmClearBtn')?.addEventListener('click', () => {
+      storage.clearAllAppStorage();
+      render();
+    });
+    document.getElementById('cancelClearBtn')?.addEventListener('click', () => {
+      storage.setPendingClearConfirm(false);
+      render();
+    });
+
+    const mBox = document.getElementById('manualCopyBox');
+    const mArea = document.getElementById('manualCopyArea');
+    document.getElementById('closeManualCopyBtn')?.addEventListener('click', () => {
+      if (mBox) mBox.hidden = true;
+      if (mArea) mArea.value = '';
+    });
+
+    document.getElementById('copyBtn')?.addEventListener('click', async () => {
+      const text = buildSummaryText();
+      if (!text) return;
+      const ok = await shell.copyTextWithFallback(text, mBox, mArea);
+      showToast(ok ? getDict().copied : getDict().copyFailed);
+    });
+
+    document.getElementById('csvBtn')?.addEventListener('click', exportCsv);
+
+    document.getElementById('shareBtn')?.addEventListener('click', async () => {
+      const url = shell.getCleanShareUrl('ch-krankenkasse', location);
+      const ok = await shell.copyTextWithFallback(url, mBox, mArea);
+      showToast(ok ? getDict().shared : getDict().copyFailed);
+    });
+
+    document.getElementById('printBtn')?.addEventListener('click', () => window.print());
+
+    const dialog = document.getElementById('aboutDialog');
+    document.getElementById('aboutBtn')?.addEventListener('click', () => dialog?.showModal?.());
+    document.getElementById('closeAboutBtn')?.addEventListener('click', () => dialog?.close?.());
+
+    window.addEventListener('storage', e => {
+      if (storage.handleCrossTabStorageEvent(e)) render();
+    });
+
+    globalThis.webAppCanReload = () => {
+      const st = storage.getState();
+      return !st.dirtyUnsaved && !st.conflictPending && Object.keys(drafts).length === 0;
+    };
+    setLang(initialLang, false);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();

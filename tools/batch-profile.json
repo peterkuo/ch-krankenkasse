@@ -1,0 +1,64 @@
+{
+  "version": "1.2.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "CH-CHF-KVG: Strict non-negative CHF amount parser (0.00..500000.00, 2 decimal places / Rappen, ungrouped, unsigned)",
+      "regional": true
+    },
+    "insuredTypeField": {
+      "kind": "field",
+      "basis": "Insured tier enum (adult >=18 / child <18)",
+      "regional": true
+    },
+    "franchiseChfField": {
+      "kind": "field",
+      "basis": "Statutory KVG franchise enum with cross-tier guard (adult: 300/500/1000/1500/2000/2500; child: 0..600)",
+      "regional": true
+    },
+    "annualMedicalCostsField": {
+      "kind": "field",
+      "basis": "Annual KVG-covered medical bills in CHF (0.00..500000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "monthlyPremiumField": {
+      "kind": "field",
+      "basis": "Optional monthly KVG premium in CHF (0.00..5000.00, ungrouped, <=2dp)",
+      "regional": true
+    },
+    "hospitalDaysField": {
+      "kind": "field",
+      "basis": "Annual inpatient hospital days (integer 0..365; CHF 15/day for adults, CHF 0 for children)",
+      "regional": true
+    },
+    "adultFranchiseCliff": {
+      "kind": "boundary",
+      "basis": "Adult CHF 300 franchise threshold: <=CHF 300.00 -> CHF 0 Selbstbehalt; CHF 300.10 -> 10% of 0.10 = CHF 0.01",
+      "regional": true
+    },
+    "adultCapCliff": {
+      "kind": "boundary",
+      "basis": "Adult CHF 300 + CHF 700 cap threshold at CHF 7,300.00: 7299.90->699.99; 7300.00->700.00; 7300.10->capped 700.00",
+      "regional": true
+    }
+  }
+}
